@@ -226,6 +226,32 @@
           "mood": "南側夜景"
         }
       ]
+    },
+    {
+      "id": "b6_commercial",
+      "code": "08",
+      "label": "南側商業區",
+      "fullTitle": "南側商業區・立體步行內街與騎樓商場",
+      "zoneTag": "B6 商業生活街廓",
+      "summary": "緊鄰南臺南站南側，以雙側騎樓柱廊、退縮植栽露臺與兩座跨街人行空橋形塑全天候步行消費內街，串聯日間咖啡烘焙外帶與傍晚藍調點燈的商業日常。",
+      "pos3d": "-110m 24m 180m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-35deg 58deg 420m",
+      "cameraTarget": "-110m 12m 180m",
+      "isoX": 57.5,
+      "isoY": 62.5,
+      "photos": [
+        {
+          "src": "media/blocks/b6_commercial_day.jpg",
+          "caption": "南側商業區騎樓近景，展現咖啡外帶、戶外座與跨街空橋的日間消費日常",
+          "mood": "日間近景"
+        },
+        {
+          "src": "media/blocks/b6_commercial_night.jpg",
+          "caption": "南側商業區步行內街藍調夜景，點亮雙側騎樓、空橋燈帶與背景塔樓",
+          "mood": "藍調遠景"
+        }
+      ]
     }
   ]
 }
