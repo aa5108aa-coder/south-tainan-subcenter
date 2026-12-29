@@ -166,7 +166,7 @@ function initThreeViewer(d, onFallbackIso) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 0.96;
+  renderer.toneMappingExposure = 1.28;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -196,11 +196,11 @@ function initThreeViewer(d, onFallbackIso) {
   controls.maxDistance = maxOrbit.radius;
   controls.update();
 
-  // Architectural 3-point daylight rig (Rhino Rendered / Sasaki white-clay mood)
-  const hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0xd8d5ce, 1.05);
+  // High-key SASAKI architectural daylight rig (snow-white roofs + airy cool-grey shadows)
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xf0f3f7, 1.48);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfffdf8, 1.82);
+  const sunLight = new THREE.DirectionalLight(0xffffff, 2.05);
   const shadowCenter = new THREE.Vector3(-20, 16, -185);
   sunLight.position.set(shadowCenter.x + 380, 560, shadowCenter.z + 360);
   sunLight.target.position.copy(shadowCenter);
@@ -218,7 +218,7 @@ function initThreeViewer(d, onFallbackIso) {
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  const fillLight = new THREE.DirectionalLight(0xe4effc, 0.36);
+  const fillLight = new THREE.DirectionalLight(0xf2f7ff, 0.45);
   fillLight.position.set(defaultTarget.x - 420, 280, defaultTarget.z - 320);
   scene.add(fillLight);
 
@@ -379,6 +379,21 @@ function initThreeViewer(d, onFallbackIso) {
         if (matName === "Mat_Parks_OrigPastel") {
           obj.castShadow = false;
           obj.receiveShadow = true;
+          const isTaiSugarGround =
+            obj.name === "TaiSugar_Heritage_OpenPark_Ground" ||
+            (obj.parent && obj.parent.name === "TaiSugar_Heritage_OpenPark_Ground");
+          if (isTaiSugarGround) {
+            const whiteMat = obj.material.clone();
+            whiteMat.color.setHex(0xf7f7f5);
+            whiteMat.roughness = 0.90;
+            whiteMat.metalness = 0.0;
+            whiteMat.polygonOffset = true;
+            whiteMat.polygonOffsetFactor = 1;
+            whiteMat.polygonOffsetUnits = 1;
+            whiteMat.needsUpdate = true;
+            obj.material = whiteMat;
+            return;
+          }
           obj.geometry.computeBoundingBox();
           const bb = obj.geometry.boundingBox;
           if (bb && bb.max.y < 1.8) {

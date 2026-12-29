@@ -345,7 +345,7 @@ body {
 
 .stage-panel {
   position: relative;
-  background: #EFECE5;
+  background: #F7F8FA;
   border-radius: var(--radius-md);
   border: 1px solid var(--line);
   overflow: hidden;
@@ -360,7 +360,7 @@ body {
   width: 100%;
   height: clamp(390px, 64svh, 680px);
   display: block;
-  background: radial-gradient(circle at 50% 42%, #FAF9F6 0%, #EAE7DF 100%);
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F4F5F7 100%);
   touch-action: none;
   user-select: none;
   overflow: hidden;
