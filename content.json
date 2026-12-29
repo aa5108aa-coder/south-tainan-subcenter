@@ -214,6 +214,16 @@
           "src": "media/blocks/parkway_night.jpg",
           "caption": "綠園道與捷運高架廊帶藍調夜景照明氛圍",
           "mood": "藍調夜景"
+        },
+        {
+          "src": "media/blocks/south_parkway_day.jpg",
+          "caption": "南側綠園道弧形天橋日間景觀、花樹林蔭與車站北望視角",
+          "mood": "南側日間"
+        },
+        {
+          "src": "media/blocks/south_parkway_night.jpg",
+          "caption": "南側綠園道弧形天橋藍調夜景、扶手線性燈帶與車站燈光氛圍",
+          "mood": "南側夜景"
         }
       ]
     }
