@@ -1,0 +1,320 @@
+(function () {
+  "use strict";
+
+  const CAMERA_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>' +
+    '<circle cx="12" cy="13" r="4"/></svg>';
+
+  let appData = null;
+  let activeSpot = null;
+  let activePhotoIdx = 0;
+  let showIsoAnalysis = true;
+  let touchStartX = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  async function init() {
+    try {
+      const res = await fetch("content.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("無法讀取 content.json (" + res.status + ")");
+      appData = await res.json();
+    } catch (err) {
+      $("siteDescription").textContent = "內容設定檔載入失敗，請重新整理頁面。";
+      console.error(err);
+      return;
+    }
+
+    applyTheme(appData.site.theme);
+    populateCopy(appData);
+    setupHeroVideo(appData.video);
+    setupExplorer(appData);
+    setupGalleryControls();
+  }
+
+  function applyTheme(theme) {
+    if (!theme) return;
+    const root = document.documentElement.style;
+    if (theme.navy) root.setProperty("--navy", theme.navy);
+    if (theme.sage) root.setProperty("--sage", theme.sage);
+    if (theme.paper) root.setProperty("--paper", theme.paper);
+  }
+
+  function populateCopy(d) {
+    document.title = `${d.site.title}｜${d.site.subtitle}`;
+    $("heroTeam").textContent = d.site.eyebrow;
+    $("heroTitle").textContent = d.site.title;
+    $("heroSubtitle").textContent = d.site.subtitle;
+    $("siteDescription").textContent = d.site.description;
+    $("footerBrand").textContent = `${d.site.title}｜${d.site.subtitle}`;
+    $("footerSub").textContent = d.site.eyebrow;
+
+    $("linkRenders").href = d.resources.rendersFolderUrl;
+    $("linkRendersLabel").textContent = d.resources.rendersFolderLabel;
+    $("linkVideo").href = d.resources.videoFolderUrl;
+    $("linkVideoLabel").textContent = d.resources.videoFolderLabel;
+  }
+
+  function setupHeroVideo(v) {
+    const video = $("heroVideo");
+    const btnSound = $("btnSound");
+    const btnSoundLabel = $("btnSoundLabel");
+    const btnReplay = $("btnReplay");
+    const btnExplore = $("btnExplore");
+    const endedBanner = $("filmEndedBanner");
+    const btnEndedJump = $("btnEndedJump");
+
+    video.poster = v.poster;
+    video.src = v.src;
+
+    const jumpToExplorer = () => {
+      $("explorer").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    btnExplore.addEventListener("click", jumpToExplorer);
+    btnEndedJump.addEventListener("click", jumpToExplorer);
+
+    btnSound.addEventListener("click", () => {
+      video.muted = !video.muted;
+      const soundOn = !video.muted;
+      btnSound.setAttribute("aria-pressed", String(soundOn));
+      btnSoundLabel.textContent = soundOn ? "靜音" : "開啟聲音";
+      if (video.paused) video.play().catch(() => {});
+    });
+
+    btnReplay.addEventListener("click", () => {
+      endedBanner.hidden = true;
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    });
+
+    video.addEventListener("ended", () => {
+      endedBanner.hidden = false;
+      if (v.autoScrollOnEnd && window.scrollY < 80) {
+        setTimeout(() => {
+          if (window.scrollY < 80) jumpToExplorer();
+        }, 1200);
+      }
+    });
+
+    // Ensure autoplay gracefully works on mobile browsers
+    video.play().catch(() => {});
+  }
+
+  function setupExplorer(d) {
+    const mv = $("sasakiViewer");
+    const tab3d = $("tab3d");
+    const tabIso = $("tabIso");
+    const panel3d = $("panel3d");
+    const panelIso = $("panelIso");
+    const btnIsoLayer = $("btnIsoLayer");
+    const isoImage = $("isoImage");
+    const isoCaption = $("isoCaption");
+    const isoHotspots = $("isoHotspots");
+    const districtStrip = $("districtStrip");
+    const btnResetCam = $("btnResetCam");
+
+    // Configure model-viewer from content.json
+    mv.setAttribute("src", d.model3d.glbSrc);
+    mv.setAttribute("poster", d.model3d.poster);
+    mv.setAttribute("camera-orbit", d.model3d.cameraOrbit);
+    mv.setAttribute("camera-target", d.model3d.cameraTarget);
+    mv.setAttribute("field-of-view", d.model3d.fieldOfView);
+    mv.setAttribute("min-camera-orbit", d.model3d.minCameraOrbit);
+    mv.setAttribute("max-camera-orbit", d.model3d.maxCameraOrbit);
+    mv.setAttribute("exposure", d.model3d.exposure);
+    mv.setAttribute("shadow-intensity", d.model3d.shadowIntensity);
+    mv.setAttribute("shadow-softness", d.model3d.shadowSoftness);
+
+    mv.addEventListener("load", () => {
+      const prog = $("mvProgress");
+      if (prog) prog.style.opacity = "0";
+    });
+
+    btnResetCam.addEventListener("click", () => {
+      mv.cameraOrbit = d.model3d.cameraOrbit;
+      mv.cameraTarget = d.model3d.cameraTarget;
+      mv.fieldOfView = d.model3d.fieldOfView;
+    });
+
+    // Configure 30° Sasaki isometric image view
+    isoImage.src = showIsoAnalysis ? d.isometric.analysisImage : d.isometric.baseImage;
+    isoCaption.textContent = d.isometric.caption;
+
+    btnIsoLayer.addEventListener("click", () => {
+      showIsoAnalysis = !showIsoAnalysis;
+      btnIsoLayer.setAttribute("aria-pressed", String(showIsoAnalysis));
+      isoImage.src = showIsoAnalysis ? d.isometric.analysisImage : d.isometric.baseImage;
+    });
+
+    // Mode tabs
+    const switchMode = (mode) => {
+      const is3d = mode === "3d";
+      tab3d.classList.toggle("is-active", is3d);
+      tab3d.setAttribute("aria-selected", String(is3d));
+      tabIso.classList.toggle("is-active", !is3d);
+      tabIso.setAttribute("aria-selected", String(!is3d));
+      panel3d.hidden = !is3d;
+      panelIso.hidden = is3d;
+      btnIsoLayer.hidden = is3d;
+      $("explorerHint").textContent = is3d
+        ? "拖曳旋轉、雙指縮放，點擊圓形標記檢視街廓渲染圖"
+        : "點擊圖面上圓形標記，展開各特色街廓渲染照片";
+    };
+
+    tab3d.addEventListener("click", () => switchMode("3d"));
+    tabIso.addEventListener("click", () => switchMode("iso"));
+
+    // Inject circular hotspots onto 3D model, 30° isometric map, and quick-jump strip
+    d.hotspots.forEach((spot) => {
+      // 1) 3D model hotspot button
+      const pin3d = createHotspotPin(spot);
+      pin3d.setAttribute("slot", `hotspot-${spot.id}`);
+      pin3d.setAttribute("data-position", spot.pos3d);
+      pin3d.setAttribute("data-normal", spot.normal3d || "0m 1m 0m");
+      pin3d.addEventListener("click", (e) => {
+        e.stopPropagation();
+        focusSpot(spot, mv);
+        openGallery(spot);
+      });
+      mv.appendChild(pin3d);
+
+      // 2) 30° Isometric hotspot button
+      const pinIso = createHotspotPin(spot);
+      pinIso.style.left = `${spot.isoX}%`;
+      pinIso.style.top = `${spot.isoY}%`;
+      pinIso.addEventListener("click", () => openGallery(spot));
+      isoHotspots.appendChild(pinIso);
+
+      // 3) Quick-jump district pill
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "district-pill";
+      pill.dataset.spotId = spot.id;
+      pill.innerHTML =
+        `<span class="pill-code">${spot.code}</span>` +
+        `<span class="pill-text">${spot.label}</span>` +
+        `<span class="pill-count">${spot.photos.length} 張</span>`;
+      pill.addEventListener("click", () => {
+        if (!panel3d.hidden) focusSpot(spot, mv);
+        openGallery(spot);
+      });
+      districtStrip.appendChild(pill);
+    });
+  }
+
+  function createHotspotPin(spot) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "hotspot-pin";
+    btn.setAttribute("aria-label", `檢視 ${spot.fullTitle} 照片`);
+    btn.innerHTML = `${CAMERA_ICON}<span class="hotspot-tag">${spot.label}</span>`;
+    return btn;
+  }
+
+  function focusSpot(spot, mv) {
+    if (spot.cameraTarget) mv.cameraTarget = spot.cameraTarget;
+    if (spot.cameraOrbit) mv.cameraOrbit = spot.cameraOrbit;
+  }
+
+  function openGallery(spot) {
+    activeSpot = spot;
+    activePhotoIdx = 0;
+
+    document.querySelectorAll(".district-pill").forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.spotId === spot.id);
+    });
+
+    $("galleryZone").textContent = spot.zoneTag;
+    $("galleryTitle").textContent = spot.fullTitle;
+    $("gallerySummary").textContent = spot.summary;
+
+    const multi = spot.photos.length > 1;
+    $("galleryPrev").hidden = !multi;
+    $("galleryNext").hidden = !multi;
+
+    renderGalleryPhoto();
+    $("galleryBackdrop").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function renderGalleryPhoto() {
+    if (!activeSpot) return;
+    const photos = activeSpot.photos;
+    const p = photos[activePhotoIdx];
+    const img = $("galleryImg");
+    img.src = p.src;
+    img.alt = p.caption;
+    $("galleryCaption").textContent = p.caption;
+    $("galleryMood").textContent = p.mood || "";
+    $("galleryCounter").textContent = `${activePhotoIdx + 1} / ${photos.length}`;
+
+    const dots = $("galleryDots");
+    dots.innerHTML = "";
+    if (photos.length > 1) {
+      photos.forEach((_, idx) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "gallery-dot" + (idx === activePhotoIdx ? " is-active" : "");
+        dot.setAttribute("aria-label", `第 ${idx + 1} 張`);
+        dot.addEventListener("click", () => {
+          activePhotoIdx = idx;
+          renderGalleryPhoto();
+        });
+        dots.appendChild(dot);
+      });
+    }
+  }
+
+  function stepPhoto(delta) {
+    if (!activeSpot || activeSpot.photos.length <= 1) return;
+    const len = activeSpot.photos.length;
+    activePhotoIdx = (activePhotoIdx + delta + len) % len;
+    renderGalleryPhoto();
+  }
+
+  function closeGallery() {
+    $("galleryBackdrop").hidden = true;
+    document.body.style.overflow = "";
+    activeSpot = null;
+  }
+
+  function setupGalleryControls() {
+    $("galleryClose").addEventListener("click", closeGallery);
+    $("galleryPrev").addEventListener("click", () => stepPhoto(-1));
+    $("galleryNext").addEventListener("click", () => stepPhoto(1));
+
+    $("galleryBackdrop").addEventListener("click", (e) => {
+      if (e.target === $("galleryBackdrop")) closeGallery();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!activeSpot) return;
+      if (e.key === "Escape") closeGallery();
+      if (e.key === "ArrowLeft") stepPhoto(-1);
+      if (e.key === "ArrowRight") stepPhoto(1);
+    });
+
+    // Touch swipe for mobile gallery
+    const viewer = $("galleryViewer");
+    viewer.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+      },
+      { passive: true }
+    );
+    viewer.addEventListener(
+      "touchend",
+      (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) > 42) stepPhoto(dx < 0 ? 1 : -1);
+      },
+      { passive: true }
+    );
+  }
+
+  init();
+})();

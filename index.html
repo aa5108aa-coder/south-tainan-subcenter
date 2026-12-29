@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>南臺南站副都心｜城南新序・聚合心城</title>
+  <meta name="description" content="國立成功大學都市計劃學系第六組（115學年度）南臺南站副都心空間構想 3D 互動與影片展示。" />
+  <meta name="theme-color" content="#163345" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+</head>
+<body>
+  <!-- 1. Hero Film Cover -->
+  <header class="hero" id="top">
+    <div class="hero-media">
+      <video
+        id="heroVideo"
+        autoplay
+        muted
+        playsinline
+        preload="metadata"
+        poster=""
+      ></video>
+      <div class="hero-scrim" aria-hidden="true"></div>
+    </div>
+
+    <div class="hero-content">
+      <p class="hero-team" id="heroTeam"></p>
+      <h1 class="hero-title" id="heroTitle"></h1>
+      <p class="hero-subtitle" id="heroSubtitle"></p>
+
+      <div class="hero-actions">
+        <button class="btn-primary" id="btnExplore" type="button">
+          <span>探索 3D 基地模型</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </button>
+        <button class="btn-ghost" id="btnSound" type="button" aria-pressed="false">
+          <span id="btnSoundLabel">開啟聲音</span>
+        </button>
+        <button class="btn-ghost" id="btnReplay" type="button">重播</button>
+      </div>
+    </div>
+
+    <div class="film-ended-banner" id="filmEndedBanner" hidden>
+      <span>影片播畢</span>
+      <button type="button" id="btnEndedJump">向下探索基地模型 ↓</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. Concept Intro Band -->
+    <section class="intro" aria-label="計畫簡介">
+      <div class="container intro-grid">
+        <p class="intro-lead" id="siteDescription"></p>
+        <div class="intro-meta">
+          <span class="meta-dot"></span>
+          <span>點擊下方基地模型上的圓形圖示，即可展開各街廓高畫質渲染照片</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Interactive Sasaki 3D Model / 30° Isometric Stage -->
+    <section class="explorer" id="explorer" aria-label="互動基地模型">
+      <div class="container">
+        <div class="explorer-bar">
+          <div>
+            <h2 class="section-heading">基地空間模型與特色街廓</h2>
+            <p class="section-note" id="explorerHint">拖曳旋轉、雙指縮放，點擊圓形標記檢視街廓渲染圖</p>
+          </div>
+
+          <div class="mode-controls">
+            <div class="segmented" role="tablist" aria-label="模型視角切換">
+              <button class="seg-btn is-active" id="tab3d" role="tab" aria-selected="true" type="button">3D 互動模型</button>
+              <button class="seg-btn" id="tabIso" role="tab" aria-selected="false" type="button">30° 等角構想圖</button>
+            </div>
+            <button class="toggle-chip" id="btnIsoLayer" type="button" aria-pressed="true" hidden>
+              <span class="chip-dot"></span>
+              <span>顯示構想圖層</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <!-- 3D Interactive Model View (Google model-viewer) -->
+        <div class="stage-panel is-active" id="panel3d" role="tabpanel" aria-labelledby="tab3d">
+          <model-viewer
+            id="sasakiViewer"
+            alt="南臺南站副都心 Sasaki 風格 3D 互動模型"
+            camera-controls
+            touch-action="pan-y"
+            interaction-prompt="none"
+            interpolation-decay="120"
+            environment-image="neutral"
+            tone-mapping="neutral"
+            loading="eager"
+            reveal="auto"
+          >
+            <div class="mv-progress" slot="progress-bar" id="mvProgress">
+              <div class="mv-progress-inner">
+                <span class="mv-spinner"></span>
+                <span>載入 Sasaki 3D 基地模型中…</span>
+              </div>
+            </div>
+            <!-- 3D circular hotspots injected here from content.json -->
+          </model-viewer>
+          <button class="btn-reset-cam" id="btnResetCam" type="button" title="重設視角">重設視角</button>
+        </div>
+
+        <!-- 30° Sasaki Isometric Image View -->
+        <div class="stage-panel" id="panelIso" role="tabpanel" aria-labelledby="tabIso" hidden>
+          <div class="iso-canvas" id="isoCanvas">
+            <img id="isoImage" src="" alt="南臺南站副都心 Sasaki 30° 等角構想圖" draggable="false" />
+            <div class="iso-hotspots" id="isoHotspots"></div>
+          </div>
+          <p class="iso-caption" id="isoCaption"></p>
+        </div>
+      </div>
+
+      <!-- Quick-Jump Horizontal District Strip (Mobile-friendly) -->
+      <div class="container">
+        <div class="district-strip" id="districtStrip" aria-label="特色街廓快速選單"></div>
+      </div>
+    </section>
+
+    <!-- 4. Editorial Archive Links -->
+    <section class="archive" aria-label="完整雲端檔案">
+      <div class="container archive-row">
+        <a class="archive-link" id="linkRenders" target="_blank" rel="noopener noreferrer">
+          <div>
+            <strong id="linkRendersLabel">高畫質渲染圖與模型素材雲端</strong>
+            <span>Google Drive 完整原始圖檔</span>
+          </div>
+          <span class="archive-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="archive-link" id="linkVideo" target="_blank" rel="noopener noreferrer">
+          <div>
+            <strong id="linkVideoLabel">1080p_Final 定案影片雲端</strong>
+            <span>Google Drive 完整影片檔案</span>
+          </div>
+          <span class="archive-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p class="footer-brand" id="footerBrand"></p>
+      <p class="footer-sub" id="footerSub"></p>
+    </div>
+  </footer>
+
+  <!-- 5. Swipeable District Photo Gallery Sheet / Modal -->
+  <div class="gallery-backdrop" id="galleryBackdrop" hidden>
+    <div class="gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+      <div class="gallery-head">
+        <div>
+          <span class="gallery-zone" id="galleryZone"></span>
+          <h3 class="gallery-title" id="galleryTitle"></h3>
+        </div>
+        <button class="gallery-close" id="galleryClose" type="button" aria-label="關閉圖集">×</button>
+      </div>
+
+      <div class="gallery-viewer" id="galleryViewer">
+        <img id="galleryImg" src="" alt="" />
+        <button class="gallery-nav gallery-prev" id="galleryPrev" type="button" aria-label="上一張">‹</button>
+        <button class="gallery-nav gallery-next" id="galleryNext" type="button" aria-label="下一張">›</button>
+        <span class="gallery-mood" id="galleryMood"></span>
+        <span class="gallery-counter" id="galleryCounter"></span>
+      </div>
+
+      <div class="gallery-body">
+        <p class="gallery-caption" id="galleryCaption"></p>
+        <div class="gallery-dots" id="galleryDots"></div>
+        <p class="gallery-summary" id="gallerySummary"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

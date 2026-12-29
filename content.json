@@ -1,0 +1,224 @@
+{
+  "site": {
+    "title": "南臺南站副都心",
+    "subtitle": "城南新序・聚合心城",
+    "eyebrow": "國立成功大學 都市計劃學系｜第六組（115 學年度）",
+    "description": "從雙鐵轉乘門戶出發，串聯二層立體公共平台、商業街廓中庭、文教公園與鐵道綠園道，重塑臺南城南的日常公共地景。",
+    "liveUrl": "https://aa5108aa-coder.github.io/south-tainan-subcenter/",
+    "theme": {
+      "navy": "#163345",
+      "sage": "#8CA391",
+      "paper": "#F7F6F2"
+    }
+  },
+  "video": {
+    "src": "media/hero_film.mp4",
+    "poster": "media/hero_poster.jpg",
+    "durationLabel": "00:56",
+    "driveFolderUrl": "https://drive.google.com/drive/folders/1uldMRIrpPL06R6lWUx2C7jXvP50zZXq7",
+    "driveFolderLabel": "1080p 定案影片雲端資料夾",
+    "autoScrollOnEnd": true
+  },
+  "model3d": {
+    "glbSrc": "models/southtainan_sasaki.glb",
+    "poster": "media/sasaki_iso_base.jpg",
+    "cameraOrbit": "-45deg 54deg 1480m",
+    "cameraTarget": "-20m 16m -150m",
+    "fieldOfView": "28deg",
+    "minCameraOrbit": "auto 18deg 260m",
+    "maxCameraOrbit": "auto 84deg 2800m",
+    "exposure": "0.80",
+    "shadowIntensity": "0.95",
+    "shadowSoftness": "0.75"
+  },
+  "isometric": {
+    "baseImage": "media/sasaki_iso_base.jpg",
+    "analysisImage": "media/sasaki_iso_analysis.jpg",
+    "caption": "Sasaki 30° 等角概念底圖與二層公共空間分析圖層"
+  },
+  "resources": {
+    "rendersFolderUrl": "https://drive.google.com/drive/folders/1oXGvLNZqOuQe2zslzi9je1utTUquHGtw",
+    "rendersFolderLabel": "高畫質渲染圖與模型素材雲端",
+    "videoFolderUrl": "https://drive.google.com/drive/folders/1uldMRIrpPL06R6lWUx2C7jXvP50zZXq7",
+    "videoFolderLabel": "1080p_Final 定案影片雲端"
+  },
+  "hotspots": [
+    {
+      "id": "station",
+      "code": "01",
+      "label": "雙鐵核心",
+      "fullTitle": "臺鐵南臺南站・站前客廳",
+      "zoneTag": "雙鐵轉乘門戶",
+      "summary": "整合臺鐵南臺南站與 B6 商場動線，以抬升二層連通天橋串起站前藍調廣場與周邊商業露臺，讓每日通勤與夜間停留在此匯聚。",
+      "pos3d": "-175m 24m 50m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-40deg 58deg 440m",
+      "cameraTarget": "-170m 14m 45m",
+      "isoX": 49.35,
+      "isoY": 57.79,
+      "photos": [
+        {
+          "src": "media/blocks/station_night_aerial.jpg",
+          "caption": "南臺南站雙鐵門戶與二層連通天橋藍調鳥瞰",
+          "mood": "藍調夜景"
+        },
+        {
+          "src": "media/blocks/station_hero_night.jpg",
+          "caption": "核心區整體藍調全景，串聯站前廣場、商務塔樓與文教綠帶",
+          "mood": "藍調全景"
+        },
+        {
+          "src": "media/blocks/station_day_golden.jpg",
+          "caption": "低空 20 公尺黃昏透視，呈現車站折板屋頂與人行尺度",
+          "mood": "黃昏透視"
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "code": "02",
+      "label": "B3 商務",
+      "fullTitle": "B3 商務露臺與商業峽谷",
+      "zoneTag": "商務生活街廓",
+      "summary": "二層人工地盤延續開放露臺與跨街廊橋，底層維持透空的騎樓商業尺度，在日照遮蔭與微風走廊中形成立體步行街道。",
+      "pos3d": "-102.3m 28m -142.1m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-45deg 58deg 400m",
+      "cameraTarget": "-102m 16m -142m",
+      "isoX": 43.67,
+      "isoY": 43.86,
+      "photos": [
+        {
+          "src": "media/blocks/b3_terrace_wide.jpg",
+          "caption": "B3／B2 跨街二層露臺與商業量體全景",
+          "mood": "日間透視"
+        },
+        {
+          "src": "media/blocks/b3_canyon.jpg",
+          "caption": "B3 商業峽谷步道，搭配線性花台與立面深遮陽格柵",
+          "mood": "人行尺度"
+        },
+        {
+          "src": "media/blocks/b3_promenade.jpg",
+          "caption": "B3 二層景觀散步道與休憩棚架空間",
+          "mood": "黃昏露臺"
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "code": "03",
+      "label": "B2 中庭",
+      "fullTitle": "B2 鄰里共享花園與商業中庭",
+      "zoneTag": "混合生活核心",
+      "summary": "將商業動線收攏至內側半戶外綠意中庭，透過大面積樹蔭與階梯廣場緩衝車流干擾，夜間則以暖光層板營造安心停留感。",
+      "pos3d": "-91.8m 26m -305.2m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-45deg 56deg 380m",
+      "cameraTarget": "-92m 14m -305m",
+      "isoX": 36.63,
+      "isoY": 35.72,
+      "photos": [
+        {
+          "src": "media/blocks/b2_courtyard.jpg",
+          "caption": "B2 中庭綠意步道與地面層透空店面介面",
+          "mood": "日間中庭"
+        },
+        {
+          "src": "media/blocks/b2_night_low.jpg",
+          "caption": "低空藍調夜景，呈現人工地盤與周邊街道燈光層次",
+          "mood": "藍調夜景"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "code": "04",
+      "label": "B1 廣場",
+      "fullTitle": "B1 北端商業廣場與轉乘節點",
+      "zoneTag": "林森路入口廣場",
+      "summary": "作為北側林森路與二層公共主軸的起點，透過寬闊的圓弧雨遮與樹蔭廣場迎接往來文化中心與轉乘站的人潮。",
+      "pos3d": "-245m 22m -440m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-50deg 60deg 400m",
+      "cameraTarget": "-240m 12m -430m",
+      "isoX": 23.05,
+      "isoY": 36.98,
+      "photos": [
+        {
+          "src": "media/blocks/b1_plaza.jpg",
+          "caption": "B1 商業廣場大尺度遮蔭廊棚與開放草坡空間",
+          "mood": "日間廣場"
+        }
+      ]
+    },
+    {
+      "id": "wenjiao",
+      "code": "05",
+      "label": "文教一",
+      "fullTitle": "文教一・閱讀庭園與公園草坡",
+      "zoneTag": "文教運動軸帶",
+      "summary": "以溫潤木格柵立面與抬升綠化草坡融入既有都市紋理，二層天橋直通圖書館屋頂庭園與體育場館運動露臺，打造全齡共享的開放學習地景。",
+      "pos3d": "245m 20m -115m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-35deg 58deg 440m",
+      "cameraTarget": "245m 12m -115m",
+      "isoX": 61.23,
+      "isoY": 29.69,
+      "photos": [
+        {
+          "src": "media/blocks/wenjiao_lawn.jpg",
+          "caption": "文教一草坡階梯劇場與木格柵文化館量體",
+          "mood": "日間公園"
+        }
+      ]
+    },
+    {
+      "id": "residential",
+      "code": "06",
+      "label": "住宅區",
+      "fullTitle": "鄰里住宅・開放中庭街廓",
+      "zoneTag": "低密度宜居社區",
+      "summary": "延續臺南尺度退縮配置，以大草坪共享中庭取代封閉圍牆，串起單車通勤道、鄰里活動亭與多層次亞熱帶喬木樹蔭。",
+      "pos3d": "8m 28m -405m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-45deg 56deg 440m",
+      "cameraTarget": "8m 16m -405m",
+      "isoX": 36.92,
+      "isoY": 26.32,
+      "photos": [
+        {
+          "src": "media/blocks/residential_courtyard.jpg",
+          "caption": "鄰里住宅中庭草坪、人行林蔭與低層社區客廳",
+          "mood": "日間社區"
+        }
+      ]
+    },
+    {
+      "id": "parkway",
+      "code": "07",
+      "label": "綠園道",
+      "fullTitle": "鐵道綠園道與捷運紅線廊帶",
+      "zoneTag": "生態交通綠軸",
+      "summary": "沿鐵路地下化後騰空廊帶鋪設雙向人行與自行車綠軸，並以輕盈高架天橋銜接捷運紅線 R02 站與南側公 61 公園，形成貫穿基地的綠色動脈。",
+      "pos3d": "-270m 16m -65m",
+      "normal3d": "0m 1m 0m",
+      "cameraOrbit": "-38deg 60deg 420m",
+      "cameraTarget": "-270m 10m -65m",
+      "isoX": 39.04,
+      "isoY": 57.56,
+      "photos": [
+        {
+          "src": "media/blocks/parkway_day.jpg",
+          "caption": "鐵道綠園道日間景觀、抬升自行車橋與車站遠景",
+          "mood": "日間綠軸"
+        },
+        {
+          "src": "media/blocks/parkway_night.jpg",
+          "caption": "綠園道與捷運高架廊帶藍調夜景照明氛圍",
+          "mood": "藍調夜景"
+        }
+      ]
+    }
+  ]
+}
