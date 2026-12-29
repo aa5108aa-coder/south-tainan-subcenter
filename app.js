@@ -270,6 +270,9 @@ function initThreeViewer(d, onFallbackIso) {
     d.model3d.glbSrc,
     (gltf) => {
       const root = gltf.scene;
+      let parksGreenMat = null;
+      const westCommercialGrounds = [];
+      const westCommercialMeshes = [];
       root.traverse((obj) => {
         // 1) Hide architectural edge lines (real site shadows define the massing cleanly)
         if (
@@ -366,6 +369,10 @@ function initThreeViewer(d, onFallbackIso) {
         if (matName === "Mat_08_Ground_Sidewalk_Plinths") {
           obj.castShadow = false;
           obj.receiveShadow = true;
+          const nodeName = obj.name || (obj.parent && obj.parent.name) || "";
+          if (/^Sidewalk_00_Zoning_Commercial_0[56789]$/.test(nodeName)) {
+            westCommercialGrounds.push(obj);
+          }
           mats.forEach((m) => {
             if (!m) return;
             m.polygonOffset = true;
@@ -377,6 +384,7 @@ function initThreeViewer(d, onFallbackIso) {
         }
 
         if (matName === "Mat_Parks_OrigPastel") {
+          if (!parksGreenMat && obj.material) parksGreenMat = obj.material;
           obj.castShadow = false;
           obj.receiveShadow = true;
           const isTaiSugarGround =
@@ -447,9 +455,84 @@ function initThreeViewer(d, onFallbackIso) {
           }
           m.needsUpdate = true;
         });
+        westCommercialMeshes.push(obj);
       });
 
       scene.add(root);
+      root.updateMatrixWorld(true);
+
+      // Green the ground setbacks around the two commercial blocks west of the green parkway (B1 & B4)
+      if (parksGreenMat && westCommercialGrounds.length) {
+        const westGreenMat = parksGreenMat.clone();
+        westGreenMat.polygonOffset = true;
+        westGreenMat.polygonOffsetFactor = 0;
+        westGreenMat.polygonOffsetUnits = 0;
+        westGreenMat.needsUpdate = true;
+        westCommercialGrounds.forEach((g) => {
+          g.material = westGreenMat;
+        });
+      }
+
+      // Add collision-free SASAKI collage perimeter trees around the two west-of-parkway commercial blocks
+      if (treeBillboards.length > 0) {
+        const westBuildingBoxes = [];
+        const tmpBox = new THREE.Box3();
+        westCommercialMeshes.forEach((m) => {
+          tmpBox.setFromObject(m);
+          if (
+            tmpBox.max.y > 2.0 &&
+            tmpBox.max.x > -465 &&
+            tmpBox.min.x < -195 &&
+            tmpBox.max.z > -545 &&
+            tmpBox.min.z < -25
+          ) {
+            westBuildingBoxes.push(tmpBox.clone().expandByScalar(5.5));
+          }
+        });
+
+        const existingTreePts = [];
+        const tmpPos = new THREE.Vector3();
+        treeBillboards.forEach((item) => {
+          item.mesh.getWorldPosition(tmpPos);
+          existingTreePts.push({ x: tmpPos.x, z: tmpPos.z });
+        });
+
+        const candidateSpots = [
+          // B1 north & west & south-west green setback perimeter
+          [-372, -502], [-348, -508], [-322, -510], [-294, -508], [-266, -502],
+          [-365, -472], [-358, -442], [-348, -412], [-338, -382], [-326, -352],
+          [-252, -482], [-242, -450], [-234, -416], [-228, -382],
+          // B4 west, north, south & east green setback perimeter
+          [-322, -168], [-318, -142], [-314, -114], [-310, -86], [-304, -58],
+          [-286, -172], [-260, -174], [-246, -148], [-244, -116], [-242, -84], [-256, -52],
+        ];
+
+        let added = 0;
+        candidateSpots.forEach(([x, z], idx) => {
+          const blocked = westBuildingBoxes.some(
+            (b) => x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z
+          );
+          if (blocked) return;
+          const tooClose = existingTreePts.some(
+            (p) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < 16 * 16
+          );
+          if (tooClose) return;
+
+          const template = treeBillboards[(idx * 7) % treeBillboards.length];
+          const clone = template.mesh.clone();
+          clone.position.set(x, 0.14, z);
+          const scaleJitter = 0.88 + ((idx * 17) % 5) * 0.06;
+          clone.scale.set(scaleJitter, scaleJitter, scaleJitter);
+          clone.castShadow = false;
+          clone.receiveShadow = false;
+          scene.add(clone);
+          treeBillboards.push({ mesh: clone, baseYaw: template.baseYaw });
+          existingTreePts.push({ x, z });
+          added++;
+        });
+        window.__westCommercialTreesAdded = added;
+      }
+
       window.__treeBillboardCount = treeBillboards.length;
 
       if (prog) {
