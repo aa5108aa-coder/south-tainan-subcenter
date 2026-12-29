@@ -426,8 +426,19 @@ function initThreeViewer(d, onFallbackIso) {
         // 5) Project site buildings, decks, skybridges, station, Costco & Wenjiao 1 -> real site-only shadows
         obj.castShadow = true;
         obj.receiveShadow = true;
+        const clayOverrides = {
+          "Mat_01_East3_Deck_2F (1)": 0xf3f3f0,
+          "Mat_02_Stairs_Podium_2F (1)": 0xededeb,
+          "Mat_01_East3_Podium_1F (1)": 0xe8e8e6,
+          "Mat_02_Stairs_Podium_Base": 0xe8e8e6,
+          "Mat_02_Stairs_Wenjiao1 (1)": 0xf0f0ee,
+          "Mat_06_Detail_Skylights": 0xf0f0ee,
+        };
         mats.forEach((m) => {
           if (!m) return;
+          if (m.name && clayOverrides[m.name] !== undefined && m.color) {
+            m.color.setHex(clayOverrides[m.name]);
+          }
           if (!m.transparent && typeof m.roughness === "number") {
             m.roughness = Math.max(m.roughness, 0.84);
           }
