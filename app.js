@@ -273,6 +273,7 @@ function initThreeViewer(d, onFallbackIso) {
       let parksGreenMat = null;
       const westCommercialGrounds = [];
       const westCommercialMeshes = [];
+      const wenjiaoLawnMeshes = [];
       root.traverse((obj) => {
         // 1) Hide architectural edge lines (real site shadows define the massing cleanly)
         if (
@@ -385,6 +386,10 @@ function initThreeViewer(d, onFallbackIso) {
 
         if (matName === "Mat_Parks_OrigPastel") {
           if (!parksGreenMat && obj.material) parksGreenMat = obj.material;
+          const pNodeName = obj.name || (obj.parent && obj.parent.name) || "";
+          if (pNodeName === "Wenjiao1_CampusLawn") {
+            wenjiaoLawnMeshes.push(obj);
+          }
           obj.castShadow = false;
           obj.receiveShadow = true;
           const isTaiSugarGround =
@@ -531,6 +536,89 @@ function initThreeViewer(d, onFallbackIso) {
           added++;
         });
         window.__westCommercialTreesAdded = added;
+
+        // Populate Wenjiao 1 (文教一) campus lawn with organic SASAKI collage tree groves
+        if (wenjiaoLawnMeshes.length > 0) {
+          const lawnBox = new THREE.Box3();
+          wenjiaoLawnMeshes.forEach((lm) => {
+            lawnBox.expandByObject(lm);
+            const lmMats = Array.isArray(lm.material) ? lm.material : [lm.material];
+            lmMats.forEach((m) => {
+              if (m) m.side = THREE.DoubleSide;
+            });
+          });
+
+          const wenjiaoBuildingBoxes = [];
+          westCommercialMeshes.forEach((m) => {
+            tmpBox.setFromObject(m);
+            if (tmpBox.max.y > 1.2 && tmpBox.intersectsBox(lawnBox)) {
+              wenjiaoBuildingBoxes.push(tmpBox.clone().expandByScalar(7.5));
+            }
+          });
+
+          const raycaster = new THREE.Raycaster();
+          const rayOrigin = new THREE.Vector3();
+          const rayDir = new THREE.Vector3(0, -1, 0);
+          const origTreeCount = treeBillboards.length;
+
+          // Deterministic seeded PRNG for natural SASAKI park groves
+          let seed = 20261230;
+          const rand = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+          };
+
+          const tryPlaceWenjiaoTree = (x, z, minSpacing) => {
+            if (x < lawnBox.min.x + 6 || x > lawnBox.max.x - 6) return false;
+            if (z < lawnBox.min.z + 6 || z > lawnBox.max.z - 6) return false;
+            const blocked = wenjiaoBuildingBoxes.some(
+              (b) => x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z
+            );
+            if (blocked) return false;
+            const tooClose = existingTreePts.some(
+              (p) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < minSpacing * minSpacing
+            );
+            if (tooClose) return false;
+
+            rayOrigin.set(x, 60, z);
+            raycaster.set(rayOrigin, rayDir);
+            const hits = raycaster.intersectObjects(wenjiaoLawnMeshes, false);
+            if (!hits.length) return false;
+
+            const idx = wenjiaoAdded;
+            const template = treeBillboards[(idx * 11 + 3) % origTreeCount];
+            const clone = template.mesh.clone();
+            clone.position.set(x, hits[0].point.y, z);
+            const s = 0.84 + rand() * 0.38;
+            clone.scale.set(s, s, s);
+            clone.castShadow = false;
+            clone.receiveShadow = false;
+            scene.add(clone);
+            treeBillboards.push({ mesh: clone, baseYaw: template.baseYaw });
+            existingTreePts.push({ x, z });
+            wenjiaoAdded++;
+            return true;
+          };
+
+          let wenjiaoAdded = 0;
+          const targetTrees = 52;
+          let attempts = 0;
+
+          // 1) Organic groves (clusters of 2-4 trees) matching Barclay Park rhythm
+          while (wenjiaoAdded < targetTrees && attempts < 700) {
+            attempts++;
+            const cx = lawnBox.min.x + 10 + rand() * (lawnBox.max.x - lawnBox.min.x - 20);
+            const cz = lawnBox.min.z + 10 + rand() * (lawnBox.max.z - lawnBox.min.z - 20);
+            if (!tryPlaceWenjiaoTree(cx, cz, 18)) continue;
+            const clusterSize = 1 + Math.floor(rand() * 3);
+            for (let k = 0; k < clusterSize && wenjiaoAdded < targetTrees; k++) {
+              const ang = rand() * Math.PI * 2;
+              const dist = 13 + rand() * 18;
+              tryPlaceWenjiaoTree(cx + Math.cos(ang) * dist, cz + Math.sin(ang) * dist, 12.5);
+            }
+          }
+          window.__wenjiaoTreesAdded = wenjiaoAdded;
+        }
       }
 
       window.__treeBillboardCount = treeBillboards.length;
