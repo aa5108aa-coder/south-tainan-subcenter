@@ -203,9 +203,65 @@
           treeBillboards.push({ mesh: obj, baseYaw: obj.userData._bbBaseYaw || 0 });
         });
         window.__treeBillboardCount = treeBillboards.length;
+        enhanceSasakiDaylight();
         updateTreeBillboards();
       } catch (err) {
         console.warn("Tree billboard init skipped:", err);
+      }
+    };
+
+    // Inject directional architectural sunlight + cool sky fill matching Rhino Rendered / Isometric tone
+    const enhanceSasakiDaylight = () => {
+      try {
+        if (!mvSceneRef || mvSceneRef.userData._sasakiSunAdded) return;
+        mvSceneRef.userData._sasakiSunAdded = true;
+        let DirLightCtor = null;
+        mvSceneRef.traverse((obj) => {
+          if (obj.isDirectionalLight && !DirLightCtor) {
+            DirLightCtor = obj.constructor;
+          }
+          if (obj.isMesh) {
+            const matName = obj.material && obj.material.name ? obj.material.name : "";
+            const isTree =
+              (obj.name && obj.name.startsWith("TreeCard_")) ||
+              matName.startsWith("Mat_Sasaki_V2_");
+            if (!isTree) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          }
+        });
+        if (DirLightCtor) {
+          const sun = new DirLightCtor(0xffffff, 1.15);
+          sun.position.set(420, 620, 320);
+          sun.castShadow = true;
+          if (sun.shadow) {
+            sun.shadow.mapSize.width = 2048;
+            sun.shadow.mapSize.height = 2048;
+            sun.shadow.bias = -0.0004;
+            sun.shadow.normalBias = 0.35;
+            const cam = sun.shadow.camera;
+            if (cam) {
+              cam.near = 50;
+              cam.far = 2200;
+              cam.left = -750;
+              cam.right = 750;
+              cam.top = 750;
+              cam.bottom = -750;
+              cam.updateProjectionMatrix();
+            }
+          }
+          mvSceneRef.add(sun);
+
+          const fill = new DirLightCtor(0xe4effa, 0.38);
+          fill.position.set(-380, 260, -280);
+          mvSceneRef.add(fill);
+        }
+        if (typeof mvSceneRef.queueRender === "function") {
+          mvSceneRef.queueRender();
+        }
+      } catch (err) {
+        console.warn("Sasaki daylight rig skipped:", err);
       }
     };
 

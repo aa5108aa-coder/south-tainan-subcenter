@@ -23,9 +23,9 @@
     "fieldOfView": "28deg",
     "minCameraOrbit": "auto 18deg 260m",
     "maxCameraOrbit": "auto 84deg 2800m",
-    "exposure": "0.96",
-    "shadowIntensity": "0.62",
-    "shadowSoftness": "0.88"
+    "exposure": "0.86",
+    "shadowIntensity": "0.70",
+    "shadowSoftness": "0.85"
   },
   "isometric": {
     "baseImage": "media/sasaki_iso_base.jpg",

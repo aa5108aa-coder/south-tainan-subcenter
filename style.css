@@ -441,7 +441,7 @@ body {
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  border: 1.5px solid rgba(217, 75, 56, 0.55);
+  border: 1.5px solid rgba(112, 144, 168, 0.65);
   pointer-events: none;
   animation: ringPulse 2.8s ease-out infinite;
 }
@@ -458,7 +458,7 @@ body {
 .hotspot-pin:hover,
 .hotspot-pin:focus-visible {
   transform: scale(1.14);
-  background: #D94B38;
+  background: #214B65;
   outline: none;
 }
 
