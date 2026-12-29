@@ -868,7 +868,6 @@ function setupExplorer(d) {
     pill.className = "district-pill";
     pill.dataset.spotId = spot.id;
     pill.innerHTML =
-      `<span class="pill-code">${spot.code}</span>` +
       `<span class="pill-text">${spot.label}</span>` +
       `<span class="pill-count">${spot.photos.length} 張</span>`;
     pill.addEventListener("click", () => {
