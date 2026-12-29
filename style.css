@@ -50,7 +50,7 @@ body {
   min-width: 0;
 }
 
-/* ---------------- 1. HERO FILM COVER ---------------- */
+/* ---------------- 1. HERO FILM COVER (FULLSCREEN INTRO -> HEADER) ---------------- */
 .hero {
   position: relative;
   width: 100%;
@@ -60,6 +60,30 @@ body {
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
+  transition: min-height 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+              height 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+              padding 0.6s ease;
+}
+
+/* Mobile Cinema Intro: full-viewport dark theater with uncropped 16:9 film centered */
+.hero.is-intro {
+  min-height: 100svh;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 16px) 0 env(safe-area-inset-bottom, 20px);
+}
+
+.hero-intro-top {
+  display: none;
+}
+
+.hero.is-intro .hero-intro-top {
+  display: block;
+  text-align: center;
+  padding: 0 20px 18px;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  letter-spacing: 0.14em;
+  color: rgba(247, 246, 242, 0.78);
 }
 
 /* Mobile-first: keep 16:9 video uncropped above title so embedded film captions are never clipped */
@@ -68,6 +92,7 @@ body {
   width: 100%;
   aspect-ratio: 16 / 9;
   background: var(--navy-deep);
+  flex-shrink: 0;
 }
 
 .hero-media video {
@@ -82,6 +107,50 @@ body {
   inset: 0;
   background: linear-gradient(180deg, rgba(14, 35, 48, 0.08) 0%, rgba(14, 35, 48, 0.25) 100%);
   pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.hero.is-intro .hero-scrim {
+  opacity: 0;
+}
+
+/* Floating Intro Bar (shown only while .is-intro) */
+.hero-intro-bar {
+  display: none;
+}
+
+.hero.is-intro .hero-intro-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 18px 20px 0;
+  z-index: 4;
+}
+
+.hero-intro-progress {
+  width: 100%;
+  height: 2px;
+  background: rgba(247, 246, 242, 0.22);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.hero-intro-progress span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--paper);
+  transition: width 0.2s linear;
+}
+
+.hero-intro-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .hero-content {
@@ -91,6 +160,11 @@ body {
   max-width: 1220px;
   margin: 0 auto;
   padding: 24px 20px 28px;
+  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero.is-intro .hero-content {
+  display: none;
 }
 
 .hero-team {
@@ -869,8 +943,19 @@ body {
 /* ---------------- DESKTOP REFINEMENTS ---------------- */
 @media (min-width: 768px) {
   .hero {
-    min-height: min(74svh, 680px);
-    max-height: 760px;
+    height: min(68svh, 640px);
+    min-height: 520px;
+  }
+
+  .hero.is-intro {
+    height: 100svh;
+    min-height: 100svh;
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  .hero.is-intro .hero-intro-top {
+    display: none;
   }
 
   .hero-media {
@@ -879,8 +964,26 @@ body {
     aspect-ratio: auto;
   }
 
+  .hero.is-intro .hero-media video {
+    object-fit: cover;
+  }
+
+  .hero.is-intro .hero-intro-bar {
+    position: relative;
+    padding: 0 28px 28px;
+  }
+
+  .hero.is-intro .hero-intro-controls {
+    justify-content: flex-end;
+  }
+
   .hero-scrim {
-    background: linear-gradient(180deg, rgba(14, 35, 48, 0.16) 0%, rgba(14, 35, 48, 0.12) 42%, rgba(14, 35, 48, 0.84) 100%);
+    background: linear-gradient(180deg, rgba(14, 35, 48, 0.16) 0%, rgba(14, 35, 48, 0.14) 42%, rgba(14, 35, 48, 0.84) 100%);
+  }
+
+  .hero.is-intro .hero-scrim {
+    opacity: 1;
+    background: linear-gradient(180deg, rgba(14, 35, 48, 0) 70%, rgba(14, 35, 48, 0.58) 100%);
   }
 
   .hero-content {

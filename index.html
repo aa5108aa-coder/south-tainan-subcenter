@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=33" />
+  <link rel="stylesheet" href="style.css?v=38" />
   <script type="importmap">
   {
     "imports": {
@@ -25,18 +25,38 @@
   </script>
 </head>
 <body>
-  <!-- 1. Hero Film Cover -->
-  <header class="hero" id="top">
+  <!-- 1. Hero Film Cover (Full-screen Intro -> Collapses smoothly into Header) -->
+  <header class="hero is-intro" id="top">
+    <div class="hero-intro-top" aria-hidden="true">
+      <span class="hero-intro-eyebrow">南臺南站副都心｜城南新序・聚合心城</span>
+    </div>
+
     <div class="hero-media">
       <video
         id="heroVideo"
         autoplay
         muted
         playsinline
-        preload="metadata"
+        preload="auto"
         poster=""
       ></video>
       <div class="hero-scrim" aria-hidden="true"></div>
+    </div>
+
+    <!-- Floating controls shown ONLY during full-screen intro -->
+    <div class="hero-intro-bar" id="heroIntroBar">
+      <div class="hero-intro-progress" aria-hidden="true">
+        <span id="heroIntroProgressFill"></span>
+      </div>
+      <div class="hero-intro-controls">
+        <button class="btn-ghost" id="btnIntroSound" type="button" aria-pressed="false">
+          <span id="btnIntroSoundLabel">開啟配樂</span>
+        </button>
+        <button class="btn-primary" id="btnIntroSkip" type="button">
+          <span>進入網站</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </button>
+      </div>
     </div>
 
     <div class="hero-content">
@@ -49,16 +69,8 @@
           <span>探索 3D 基地模型</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
         </button>
-        <button class="btn-ghost" id="btnSound" type="button" aria-pressed="false">
-          <span id="btnSoundLabel">開啟聲音</span>
-        </button>
-        <button class="btn-ghost" id="btnReplay" type="button">重播</button>
+        <button class="btn-ghost" id="btnReplay" type="button">全螢幕重播影片</button>
       </div>
-    </div>
-
-    <div class="film-ended-banner" id="filmEndedBanner" hidden>
-      <span>影片播畢</span>
-      <button type="button" id="btnEndedJump">向下探索基地模型 ↓</button>
     </div>
   </header>
 
@@ -188,6 +200,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=36"></script>
+  <script type="module" src="app.js?v=38"></script>
 </body>
 </html>

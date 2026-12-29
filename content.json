@@ -11,9 +11,10 @@
     }
   },
   "video": {
-    "src": "media/hero_film.mp4",
-    "poster": "media/hero_poster.jpg",
-    "autoScrollOnEnd": true
+    "src": "media/hero_film.mp4?v=18",
+    "loopSrc": "media/hero_bg_loop.mp4?v=18",
+    "poster": "media/hero_poster.jpg?v=18",
+    "autoScrollOnEnd": false
   },
   "model3d": {
     "glbSrc": "models/southtainan_sasaki.glb?v=30",

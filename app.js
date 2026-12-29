@@ -61,48 +61,123 @@ function populateCopy(d) {
 }
 
 function setupHeroVideo(v) {
+  const hero = $("top");
   const video = $("heroVideo");
-  const btnSound = $("btnSound");
-  const btnSoundLabel = $("btnSoundLabel");
+  const btnIntroSound = $("btnIntroSound");
+  const btnIntroSoundLabel = $("btnIntroSoundLabel");
+  const btnIntroSkip = $("btnIntroSkip");
+  const progressFill = $("heroIntroProgressFill");
   const btnReplay = $("btnReplay");
   const btnExplore = $("btnExplore");
-  const endedBanner = $("filmEndedBanner");
-  const btnEndedJump = $("btnEndedJump");
+
+  const INTRO_SEEN_KEY = "st_intro_seen_v18";
+  const introSrc = v.src;
+  const loopSrc = v.loopSrc || v.src;
+  let inIntro = !sessionStorage.getItem(INTRO_SEEN_KEY);
 
   video.poster = v.poster;
-  video.src = v.src;
 
-  const jumpToExplorer = () => {
-    $("explorer").scrollIntoView({ behavior: "smooth", block: "start" });
+  const updateSoundBtn = () => {
+    const soundOn = !video.muted;
+    btnIntroSound.setAttribute("aria-pressed", String(soundOn));
+    btnIntroSoundLabel.textContent = soundOn ? "靜音" : "開啟配樂";
   };
 
-  btnExplore.addEventListener("click", jumpToExplorer);
-  btnEndedJump.addEventListener("click", jumpToExplorer);
-
-  btnSound.addEventListener("click", () => {
-    video.muted = !video.muted;
-    const soundOn = !video.muted;
-    btnSound.setAttribute("aria-pressed", String(soundOn));
-    btnSoundLabel.textContent = soundOn ? "靜音" : "開啟聲音";
-    if (video.paused) video.play().catch(() => {});
-  });
-
-  btnReplay.addEventListener("click", () => {
-    endedBanner.hidden = true;
-    video.currentTime = 0;
+  const enterHeroHeaderMode = (smoothScroll = false) => {
+    if (!inIntro && !hero.classList.contains("is-intro")) return;
+    inIntro = false;
+    sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+    hero.classList.remove("is-intro");
+    // Switch seamlessly to clean textless muted loop for editorial Hero header
+    video.muted = true;
+    video.loop = true;
+    if (video.dataset.mode !== "loop") {
+      video.dataset.mode = "loop";
+      video.src = loopSrc;
+      video.load();
+    }
     video.play().catch(() => {});
-  });
+    if (smoothScroll && window.scrollY > 10) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
-  video.addEventListener("ended", () => {
-    endedBanner.hidden = false;
-    if (v.autoScrollOnEnd && window.scrollY < 80) {
-      setTimeout(() => {
-        if (window.scrollY < 80) jumpToExplorer();
-      }, 1200);
+  const enterFullIntroMode = (withSound = false) => {
+    inIntro = true;
+    hero.classList.add("is-intro");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    video.loop = false;
+    video.muted = !withSound;
+    updateSoundBtn();
+    if (video.dataset.mode !== "intro") {
+      video.dataset.mode = "intro";
+      video.src = introSrc;
+      video.load();
+    } else {
+      video.currentTime = 0;
+    }
+    if (progressFill) progressFill.style.width = "0%";
+    video.play().catch(() => {});
+  };
+
+  // Initial state: full-screen intro on first visit, compact header loop on revisit
+  if (inIntro) {
+    hero.classList.add("is-intro");
+    video.dataset.mode = "intro";
+    video.loop = false;
+    video.muted = true;
+    video.src = introSrc;
+    updateSoundBtn();
+    video.play().catch(() => {});
+  } else {
+    hero.classList.remove("is-intro");
+    video.dataset.mode = "loop";
+    video.loop = true;
+    video.muted = true;
+    video.src = loopSrc;
+    video.play().catch(() => {});
+  }
+
+  video.addEventListener("timeupdate", () => {
+    if (inIntro && progressFill && video.duration > 0) {
+      progressFill.style.width = `${Math.min(100, (video.currentTime / video.duration) * 100)}%`;
     }
   });
 
-  video.play().catch(() => {});
+  video.addEventListener("ended", () => {
+    if (inIntro) {
+      enterHeroHeaderMode(false);
+    }
+  });
+
+  btnIntroSound.addEventListener("click", () => {
+    video.muted = !video.muted;
+    updateSoundBtn();
+    if (video.paused) video.play().catch(() => {});
+  });
+
+  btnIntroSkip.addEventListener("click", () => {
+    enterHeroHeaderMode(false);
+  });
+
+  btnReplay.addEventListener("click", () => {
+    enterFullIntroMode(true);
+  });
+
+  btnExplore.addEventListener("click", () => {
+    $("explorer").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  // Collapse intro smoothly if user scrolls down during intro
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (inIntro && window.scrollY > 48) {
+        enterHeroHeaderMode(false);
+      }
+    },
+    { passive: true }
+  );
 }
 
 // Parse "<x>m <y>m <z>m" into THREE.Vector3
