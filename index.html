@@ -14,8 +14,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=31" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
 <body>
   <!-- 1. Hero Film Cover -->
@@ -90,28 +97,23 @@
       </div>
 
       <div class="stage-wrap">
-        <!-- 3D Interactive Model View (Google model-viewer) -->
+        <!-- 3D Interactive Model View (Native Three.js Architectural Viewer) -->
         <div class="stage-panel is-active" id="panel3d" role="tabpanel" aria-labelledby="tab3d">
-          <model-viewer
+          <div
             id="sasakiViewer"
-            alt="南臺南站副都心 Sasaki 風格 3D 互動模型"
-            camera-controls
-            touch-action="pan-y"
-            interaction-prompt="none"
-            interpolation-decay="120"
-            environment-image="neutral"
-            tone-mapping="neutral"
-            loading="lazy"
-            reveal="auto"
+            class="three-viewer"
+            role="application"
+            aria-label="南臺南站副都心 Sasaki 風格 3D 互動模型"
           >
-            <div class="mv-progress" slot="progress-bar" id="mvProgress">
+            <canvas id="threeCanvas"></canvas>
+            <div class="three-hotspots" id="threeHotspots"></div>
+            <div class="mv-progress" id="mvProgress">
               <div class="mv-progress-inner">
                 <span class="mv-spinner"></span>
-                <span>載入 Sasaki 3D 基地模型中…</span>
+                <span id="mvProgressText">載入 Sasaki 3D 基地模型中…</span>
               </div>
             </div>
-            <!-- 3D circular hotspots injected here from content.json -->
-          </model-viewer>
+          </div>
           <button class="btn-reset-cam" id="btnResetCam" type="button" title="重設視角">重設視角</button>
         </div>
 
@@ -186,6 +188,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=30"></script>
+  <script type="module" src="app.js?v=31"></script>
 </body>
 </html>

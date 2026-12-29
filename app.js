@@ -1,163 +1,307 @@
-(function () {
-  "use strict";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 
-  const CAMERA_ICON =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>' +
-    '<circle cx="12" cy="13" r="4"/></svg>';
+const CAMERA_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>' +
+  '<circle cx="12" cy="13" r="4"/></svg>';
 
-  let appData = null;
-  let activeSpot = null;
-  let activePhotoIdx = 0;
-  let showIsoAnalysis = true;
-  let touchStartX = null;
-  let lastFocusedEl = null;
-  let openTimer = null;
+let appData = null;
+let activeSpot = null;
+let activePhotoIdx = 0;
+let showIsoAnalysis = true;
+let touchStartX = null;
+let lastFocusedEl = null;
+let openTimer = null;
+let viewerApi = null;
 
-  const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 
-  async function init() {
-    try {
-      const res = await fetch("content.json", { cache: "no-store" });
-      if (!res.ok) throw new Error("無法讀取 content.json (" + res.status + ")");
-      appData = await res.json();
-    } catch (err) {
-      $("siteDescription").textContent = "內容設定檔載入失敗，請重新整理頁面。";
-      console.error(err);
-      return;
-    }
-
-    applyTheme(appData.site.theme);
-    populateCopy(appData);
-    setupHeroVideo(appData.video);
-    setupExplorer(appData);
-    setupGalleryControls();
+async function init() {
+  try {
+    const res = await fetch("content.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("無法讀取 content.json (" + res.status + ")");
+    appData = await res.json();
+  } catch (err) {
+    $("siteDescription").textContent = "內容設定檔載入失敗，請重新整理頁面。";
+    console.error(err);
+    return;
   }
 
-  function applyTheme(theme) {
-    if (!theme) return;
-    const root = document.documentElement.style;
-    if (theme.navy) root.setProperty("--navy", theme.navy);
-    if (theme.sage) root.setProperty("--sage", theme.sage);
-    if (theme.paper) root.setProperty("--paper", theme.paper);
-  }
+  applyTheme(appData.site.theme);
+  populateCopy(appData);
+  setupHeroVideo(appData.video);
+  setupExplorer(appData);
+  setupGalleryControls();
+}
 
-  function populateCopy(d) {
-    document.title = `${d.site.title}｜${d.site.subtitle}`;
-    $("heroTeam").textContent = d.site.eyebrow;
-    $("heroTitle").textContent = d.site.title;
-    $("heroSubtitle").textContent = d.site.subtitle;
-    $("siteDescription").textContent = d.site.description;
-    $("footerBrand").textContent = `${d.site.title}｜${d.site.subtitle}`;
-    $("footerSub").textContent = d.site.eyebrow;
+function applyTheme(theme) {
+  if (!theme) return;
+  const root = document.documentElement.style;
+  if (theme.navy) root.setProperty("--navy", theme.navy);
+  if (theme.sage) root.setProperty("--sage", theme.sage);
+  if (theme.paper) root.setProperty("--paper", theme.paper);
+}
 
-    $("linkRenders").href = d.resources.rendersFolderUrl;
-    $("linkRendersLabel").textContent = d.resources.rendersFolderLabel;
-    $("linkVideo").href = d.resources.videoFolderUrl;
-    $("linkVideoLabel").textContent = d.resources.videoFolderLabel;
-  }
+function populateCopy(d) {
+  document.title = `${d.site.title}｜${d.site.subtitle}`;
+  $("heroTeam").textContent = d.site.eyebrow;
+  $("heroTitle").textContent = d.site.title;
+  $("heroSubtitle").textContent = d.site.subtitle;
+  $("siteDescription").textContent = d.site.description;
+  $("footerBrand").textContent = `${d.site.title}｜${d.site.subtitle}`;
+  $("footerSub").textContent = d.site.eyebrow;
 
-  function setupHeroVideo(v) {
-    const video = $("heroVideo");
-    const btnSound = $("btnSound");
-    const btnSoundLabel = $("btnSoundLabel");
-    const btnReplay = $("btnReplay");
-    const btnExplore = $("btnExplore");
-    const endedBanner = $("filmEndedBanner");
-    const btnEndedJump = $("btnEndedJump");
+  $("linkRenders").href = d.resources.rendersFolderUrl;
+  $("linkRendersLabel").textContent = d.resources.rendersFolderLabel;
+  $("linkVideo").href = d.resources.videoFolderUrl;
+  $("linkVideoLabel").textContent = d.resources.videoFolderLabel;
+}
 
-    video.poster = v.poster;
-    video.src = v.src;
+function setupHeroVideo(v) {
+  const video = $("heroVideo");
+  const btnSound = $("btnSound");
+  const btnSoundLabel = $("btnSoundLabel");
+  const btnReplay = $("btnReplay");
+  const btnExplore = $("btnExplore");
+  const endedBanner = $("filmEndedBanner");
+  const btnEndedJump = $("btnEndedJump");
 
-    const jumpToExplorer = () => {
-      $("explorer").scrollIntoView({ behavior: "smooth", block: "start" });
-    };
+  video.poster = v.poster;
+  video.src = v.src;
 
-    btnExplore.addEventListener("click", jumpToExplorer);
-    btnEndedJump.addEventListener("click", jumpToExplorer);
+  const jumpToExplorer = () => {
+    $("explorer").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
-    btnSound.addEventListener("click", () => {
-      video.muted = !video.muted;
-      const soundOn = !video.muted;
-      btnSound.setAttribute("aria-pressed", String(soundOn));
-      btnSoundLabel.textContent = soundOn ? "靜音" : "開啟聲音";
-      if (video.paused) video.play().catch(() => {});
-    });
+  btnExplore.addEventListener("click", jumpToExplorer);
+  btnEndedJump.addEventListener("click", jumpToExplorer);
 
-    btnReplay.addEventListener("click", () => {
-      endedBanner.hidden = true;
-      video.currentTime = 0;
-      video.play().catch(() => {});
-    });
+  btnSound.addEventListener("click", () => {
+    video.muted = !video.muted;
+    const soundOn = !video.muted;
+    btnSound.setAttribute("aria-pressed", String(soundOn));
+    btnSoundLabel.textContent = soundOn ? "靜音" : "開啟聲音";
+    if (video.paused) video.play().catch(() => {});
+  });
 
-    video.addEventListener("ended", () => {
-      endedBanner.hidden = false;
-      if (v.autoScrollOnEnd && window.scrollY < 80) {
-        setTimeout(() => {
-          if (window.scrollY < 80) jumpToExplorer();
-        }, 1200);
-      }
-    });
-
-    // Ensure autoplay gracefully works on mobile browsers
+  btnReplay.addEventListener("click", () => {
+    endedBanner.hidden = true;
+    video.currentTime = 0;
     video.play().catch(() => {});
+  });
+
+  video.addEventListener("ended", () => {
+    endedBanner.hidden = false;
+    if (v.autoScrollOnEnd && window.scrollY < 80) {
+      setTimeout(() => {
+        if (window.scrollY < 80) jumpToExplorer();
+      }, 1200);
+    }
+  });
+
+  video.play().catch(() => {});
+}
+
+// Parse "<x>m <y>m <z>m" into THREE.Vector3
+function parseVec3(str, fallback = [0, 0, 0]) {
+  if (!str) return new THREE.Vector3(...fallback);
+  const parts = String(str)
+    .trim()
+    .split(/\s+/)
+    .map((s) => parseFloat(s));
+  if (parts.length < 3 || parts.some(Number.isNaN)) {
+    return new THREE.Vector3(...fallback);
+  }
+  return new THREE.Vector3(parts[0], parts[1], parts[2]);
+}
+
+// Parse "<theta>deg <phi>deg <radius>m" matching model-viewer spherical convention
+function parseOrbit(str) {
+  const parts = String(str || "-45deg 54deg 1480m").trim().split(/\s+/);
+  const toRad = (v, defDeg) => {
+    if (!v || v === "auto") return THREE.MathUtils.degToRad(defDeg);
+    const num = parseFloat(v);
+    if (Number.isNaN(num)) return THREE.MathUtils.degToRad(defDeg);
+    return v.endsWith("rad") ? num : THREE.MathUtils.degToRad(num);
+  };
+  const theta = toRad(parts[0], -45);
+  const phi = toRad(parts[1], 54);
+  const radius = parseFloat(parts[2]) || 1480;
+  return { theta, phi, radius };
+}
+
+function orbitToPosition(target, orbit) {
+  const sinPhi = Math.sin(orbit.phi);
+  return new THREE.Vector3(
+    target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+    target.y + orbit.radius * Math.cos(orbit.phi),
+    target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+  );
+}
+
+function initThreeViewer(d, onFallbackIso) {
+  const container = $("sasakiViewer");
+  const canvas = $("threeCanvas");
+  const hotspotLayer = $("threeHotspots");
+  const prog = $("mvProgress");
+  const progText = $("mvProgressText");
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+  } catch (err) {
+    console.error("WebGL init failed:", err);
+    onFallbackIso();
+    return null;
   }
 
-  function setupExplorer(d) {
-    const mv = $("sasakiViewer");
-    const tab3d = $("tab3d");
-    const tabIso = $("tabIso");
-    const panel3d = $("panel3d");
-    const panelIso = $("panelIso");
-    const btnIsoLayer = $("btnIsoLayer");
-    const isoImage = $("isoImage");
-    const isoCaption = $("isoCaption");
-    const isoHotspots = $("isoHotspots");
-    const districtStrip = $("districtStrip");
-    const btnResetCam = $("btnResetCam");
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.96;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // Configure model-viewer from content.json
-    mv.setAttribute("src", d.model3d.glbSrc);
-    mv.setAttribute("poster", d.model3d.poster);
-    mv.setAttribute("camera-orbit", d.model3d.cameraOrbit);
-    mv.setAttribute("camera-target", d.model3d.cameraTarget);
-    mv.setAttribute("field-of-view", d.model3d.fieldOfView);
-    mv.setAttribute("min-camera-orbit", d.model3d.minCameraOrbit);
-    mv.setAttribute("max-camera-orbit", d.model3d.maxCameraOrbit);
-    mv.setAttribute("exposure", d.model3d.exposure);
-    mv.setAttribute("shadow-intensity", d.model3d.shadowIntensity);
-    mv.setAttribute("shadow-softness", d.model3d.shadowSoftness);
+  const scene = new THREE.Scene();
 
-    // 360-degree Y-axis cylindrical billboarding for 2D SASAKI collage tree cards
-    let mvSceneRef = null;
-    let treeBillboards = [];
+  const fovDeg = parseFloat(d.model3d.fieldOfView) || 28;
+  const camera = new THREE.PerspectiveCamera(fovDeg, 16 / 9, 4, 12000);
 
-    const updateTreeBillboards = () => {
-      if (!treeBillboards.length) return;
-      const orbit = mv.getCameraOrbit();
-      const theta = orbit ? orbit.theta : 0;
-      for (let i = 0; i < treeBillboards.length; i++) {
-        const item = treeBillboards[i];
-        item.mesh.rotation.y = theta - item.baseYaw;
-      }
-      if (mvSceneRef && typeof mvSceneRef.queueRender === "function") {
-        mvSceneRef.queueRender();
-      }
+  const defaultTarget = parseVec3(d.model3d.cameraTarget, [-20, 16, -150]);
+  const defaultOrbit = parseOrbit(d.model3d.cameraOrbit);
+  const minOrbit = parseOrbit(d.model3d.minCameraOrbit || "auto 18deg 260m");
+  const maxOrbit = parseOrbit(d.model3d.maxCameraOrbit || "auto 84deg 2800m");
+
+  camera.position.copy(orbitToPosition(defaultTarget, defaultOrbit));
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.copy(defaultTarget);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.rotateSpeed = 0.72;
+  controls.zoomSpeed = 0.95;
+  controls.panSpeed = 0.85;
+  controls.screenSpacePanning = false;
+  controls.minPolarAngle = minOrbit.phi;
+  controls.maxPolarAngle = maxOrbit.phi;
+  controls.minDistance = minOrbit.radius;
+  controls.maxDistance = maxOrbit.radius;
+  controls.update();
+
+  // Architectural 3-point daylight rig (Rhino Rendered / Sasaki white-clay mood)
+  const hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0xd8d5ce, 1.05);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfffdf8, 1.78);
+  sunLight.position.set(defaultTarget.x + 420, 620, defaultTarget.z + 410);
+  sunLight.target.position.copy(defaultTarget);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.near = 100;
+  sunLight.shadow.camera.far = 2300;
+  sunLight.shadow.camera.left = -740;
+  sunLight.shadow.camera.right = 740;
+  sunLight.shadow.camera.top = 740;
+  sunLight.shadow.camera.bottom = -740;
+  sunLight.shadow.bias = -0.00045;
+  sunLight.shadow.normalBias = 0.55;
+  sunLight.shadow.radius = 2.4;
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+
+  const fillLight = new THREE.DirectionalLight(0xe4effc, 0.36);
+  fillLight.position.set(defaultTarget.x - 420, 280, defaultTarget.z - 320);
+  scene.add(fillLight);
+
+  // Tree billboards & projected 3D hotspots
+  const treeBillboards = [];
+  const hotspotItems = [];
+  const projVec = new THREE.Vector3();
+
+  // Smooth camera fly-to animation
+  let camAnim = null;
+  controls.addEventListener("start", () => {
+    camAnim = null;
+  });
+
+  function flyTo(targetStr, orbitStr, durationMs = 540) {
+    const endTarget = targetStr ? parseVec3(targetStr) : defaultTarget.clone();
+    const endOrbit = orbitStr ? parseOrbit(orbitStr) : defaultOrbit;
+    const endPos = orbitToPosition(endTarget, endOrbit);
+    camAnim = {
+      startTime: performance.now(),
+      duration: durationMs,
+      fromPos: camera.position.clone(),
+      toPos: endPos,
+      fromTarget: controls.target.clone(),
+      toTarget: endTarget,
     };
+  }
 
-    const initTreeBillboards = () => {
-      try {
-        const sceneSym = Object.getOwnPropertySymbols(mv).find((s) => s.description === "scene");
-        mvSceneRef = sceneSym ? mv[sceneSym] : null;
-        if (!mvSceneRef) return;
-        treeBillboards = [];
-        mvSceneRef.traverse((obj) => {
-          if (!obj.isMesh || !obj.geometry) return;
-          const isTree =
-            (obj.name && obj.name.startsWith("TreeCard_")) ||
-            (obj.parent && obj.parent.name && obj.parent.name.startsWith("TreeCard_")) ||
-            (obj.material && obj.material.name && obj.material.name.startsWith("Mat_Sasaki_V2_"));
-          if (!isTree) return;
+  function resize() {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(container);
+  resize();
+
+  // Load GLB
+  const loader = new GLTFLoader();
+  const draco = new DRACOLoader();
+  draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+  loader.setDRACOLoader(draco);
+
+  loader.load(
+    d.model3d.glbSrc,
+    (gltf) => {
+      const root = gltf.scene;
+      root.traverse((obj) => {
+        // 1) Crisp architectural building edge lines
+        if (obj.isLine || obj.isLineSegments || (obj.name && obj.name.includes("EdgeLines"))) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (!m) return;
+            if (m.color && typeof m.color.setHex === "function") {
+              m.color.setHex(0x4a5a68);
+            }
+            m.opacity = 0.78;
+            m.transparent = true;
+            m.depthWrite = false;
+            if ("toneMapped" in m) m.toneMapped = false;
+            m.needsUpdate = true;
+          });
+          obj.castShadow = false;
+          obj.receiveShadow = false;
+          return;
+        }
+
+        if (!obj.isMesh || !obj.geometry) return;
+
+        const matName = obj.material && obj.material.name ? obj.material.name : "";
+        const isTree =
+          (obj.name && obj.name.startsWith("TreeCard_")) ||
+          (obj.parent && obj.parent.name && obj.parent.name.startsWith("TreeCard_")) ||
+          matName.startsWith("Mat_Sasaki_V2_");
+
+        if (isTree) {
+          // 2) 212 SASAKI 2D watercolor collage tree cards -> Y-axis billboard, no thin shadow artifacts
+          obj.castShadow = false;
+          obj.receiveShadow = false;
+
           if (!obj.userData._bbInit) {
             obj.userData._bbInit = true;
             if (obj.geometry.userData && obj.geometry.userData._bbCentered) {
@@ -166,327 +310,358 @@
             const geom = obj.geometry;
             geom.computeBoundingBox();
             const bb = geom.boundingBox;
-            if (!bb) return;
-            const cx = (bb.min.x + bb.max.x) * 0.5;
-            const cy = bb.min.y;
-            const cz = (bb.min.z + bb.max.z) * 0.5;
+            if (bb) {
+              const cx = (bb.min.x + bb.max.x) * 0.5;
+              const cy = bb.min.y;
+              const cz = (bb.min.z + bb.max.z) * 0.5;
 
-            // Find widest horizontal span vector of the flat tree card to compute its facing normal
-            const pos = geom.attributes.position;
-            let bestDist2 = -1;
-            let wx = 1, wz = 0;
-            const n = Math.min(pos.count, 32);
-            for (let a = 0; a < n; a++) {
-              const ax = pos.getX(a), az = pos.getZ(a);
-              for (let b = a + 1; b < n; b++) {
-                const dx = pos.getX(b) - ax;
-                const dz = pos.getZ(b) - az;
-                const d2 = dx * dx + dz * dz;
-                if (d2 > bestDist2) {
-                  bestDist2 = d2;
-                  wx = dx;
-                  wz = dz;
+              const pos = geom.attributes.position;
+              let bestDist2 = -1;
+              let wx = 1, wz = 0;
+              const n = Math.min(pos.count, 32);
+              for (let a = 0; a < n; a++) {
+                const ax = pos.getX(a), az = pos.getZ(a);
+                for (let b = a + 1; b < n; b++) {
+                  const dx = pos.getX(b) - ax;
+                  const dz = pos.getZ(b) - az;
+                  const d2 = dx * dx + dz * dz;
+                  if (d2 > bestDist2) {
+                    bestDist2 = d2;
+                    wx = dx;
+                    wz = dz;
+                  }
                 }
               }
+              const baseYaw = Math.atan2(-wz, wx);
+
+              geom.translate(-cx, -cy, -cz);
+              geom.computeBoundingBox();
+              geom.computeBoundingSphere();
+              geom.userData = geom.userData || {};
+              geom.userData._bbCentered = true;
+
+              obj.position.set(obj.position.x + cx, obj.position.y + cy, obj.position.z + cz);
+              obj.userData._bbBaseYaw = baseYaw;
             }
-            const baseYaw = Math.atan2(-wz, wx);
-
-            geom.translate(-cx, -cy, -cz);
-            geom.computeBoundingBox();
-            geom.computeBoundingSphere();
-            geom.userData = geom.userData || {};
-            geom.userData._bbCentered = true;
-
-            obj.position.set(obj.position.x + cx, obj.position.y + cy, obj.position.z + cz);
-            obj.userData._bbBaseYaw = baseYaw;
           }
           treeBillboards.push({ mesh: obj, baseYaw: obj.userData._bbBaseYaw || 0 });
-        });
-        window.__treeBillboardCount = treeBillboards.length;
-        enhanceSasakiDaylight();
-        updateTreeBillboards();
-      } catch (err) {
-        console.warn("Tree billboard init skipped:", err);
-      }
-    };
-
-    // Inject directional architectural sunlight + cool sky fill matching Rhino Rendered / Isometric tone
-    const enhanceSasakiDaylight = () => {
-      try {
-        if (!mvSceneRef || mvSceneRef.userData._sasakiSunAdded) return;
-        mvSceneRef.userData._sasakiSunAdded = true;
-        let DirLightCtor = null;
-        mvSceneRef.traverse((obj) => {
-          if (obj.isDirectionalLight && !DirLightCtor) {
-            DirLightCtor = obj.constructor;
-          }
-          if (obj.isLine || obj.isLineSegments || (obj.name && obj.name.includes("EdgeLines"))) {
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            mats.forEach((m) => {
-              if (!m) return;
-              if (m.color && typeof m.color.setHex === "function") {
-                m.color.setHex(0x3a4856);
-              }
-              m.opacity = 0.90;
-              m.transparent = true;
-              if ("toneMapped" in m) m.toneMapped = false;
-              m.needsUpdate = true;
-            });
-          }
-          if (obj.isMesh) {
-            const matName = obj.material && obj.material.name ? obj.material.name : "";
-            const isTree =
-              (obj.name && obj.name.startsWith("TreeCard_")) ||
-              matName.startsWith("Mat_Sasaki_V2_");
-            if (!isTree) {
-              obj.castShadow = true;
-              obj.receiveShadow = true;
-            }
-          }
-        });
-        if (DirLightCtor) {
-          const sun = new DirLightCtor(0xffffff, 1.15);
-          sun.position.set(420, 620, 320);
-          sun.castShadow = true;
-          if (sun.shadow) {
-            sun.shadow.mapSize.width = 2048;
-            sun.shadow.mapSize.height = 2048;
-            sun.shadow.bias = -0.0004;
-            sun.shadow.normalBias = 0.35;
-            const cam = sun.shadow.camera;
-            if (cam) {
-              cam.near = 50;
-              cam.far = 2200;
-              cam.left = -750;
-              cam.right = 750;
-              cam.top = 750;
-              cam.bottom = -750;
-              cam.updateProjectionMatrix();
-            }
-          }
-          mvSceneRef.add(sun);
-
-          const fill = new DirLightCtor(0xe4effa, 0.38);
-          fill.position.set(-380, 260, -280);
-          mvSceneRef.add(fill);
+          return;
         }
-        if (typeof mvSceneRef.queueRender === "function") {
-          mvSceneRef.queueRender();
-        }
-      } catch (err) {
-        console.warn("Sasaki daylight rig skipped:", err);
+
+        // 3) Architectural clay massing, decks, skybridges, parks & context -> real cast/receive shadows
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (!m) return;
+          if (!m.transparent && typeof m.roughness === "number") {
+            m.roughness = Math.max(m.roughness, 0.84);
+          }
+          if (!m.transparent && typeof m.metalness === "number") {
+            m.metalness = Math.min(m.metalness, 0.04);
+          }
+          m.needsUpdate = true;
+        });
+      });
+
+      scene.add(root);
+      window.__treeBillboardCount = treeBillboards.length;
+
+      if (prog) {
+        prog.style.opacity = "0";
+        setTimeout(() => {
+          prog.style.display = "none";
+        }, 380);
       }
-    };
-
-    mv.addEventListener("load", () => {
-      const prog = $("mvProgress");
-      if (prog) prog.style.opacity = "0";
-      initTreeBillboards();
-    });
-
-    mv.addEventListener("camera-change", updateTreeBillboards);
-
-    mv.addEventListener("error", () => {
-      const prog = $("mvProgress");
+    },
+    (xhr) => {
+      if (progText && xhr && xhr.total > 0) {
+        const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+        progText.textContent = `載入 Sasaki 3D 基地模型中… ${pct}%`;
+      }
+    },
+    (err) => {
+      console.error("GLB load failed:", err);
       if (prog) prog.style.display = "none";
-      switchMode("iso");
-      $("explorerHint").textContent = "3D 模型載入異常，已自動切換為 30° 等角構想圖模式";
-    });
+      onFallbackIso();
+    }
+  );
 
-    btnResetCam.addEventListener("click", () => {
-      mv.cameraOrbit = d.model3d.cameraOrbit;
-      mv.cameraTarget = d.model3d.cameraTarget;
-      mv.fieldOfView = d.model3d.fieldOfView;
-    });
+  // Render loop
+  let rafId = 0;
+  function animate(now) {
+    rafId = requestAnimationFrame(animate);
 
-    // Configure 30° Sasaki isometric image view
+    if (camAnim) {
+      const t = Math.min(1, (now - camAnim.startTime) / camAnim.duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+      controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+      if (t >= 1) camAnim = null;
+    }
+
+    controls.update();
+
+    // 360-degree Y-axis cylindrical billboarding for 2D collage trees
+    if (treeBillboards.length) {
+      const theta = Math.atan2(
+        camera.position.x - controls.target.x,
+        camera.position.z - controls.target.z
+      );
+      for (let i = 0; i < treeBillboards.length; i++) {
+        const item = treeBillboards[i];
+        item.mesh.rotation.y = theta - item.baseYaw;
+      }
+    }
+
+    renderer.render(scene, camera);
+
+    // Project 3D hotspots to 2D overlay
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (w > 0 && h > 0 && hotspotItems.length) {
+      for (let i = 0; i < hotspotItems.length; i++) {
+        const hs = hotspotItems[i];
+        projVec.copy(hs.pos).project(camera);
+        const visible = projVec.z >= -1 && projVec.z <= 1;
+        if (!visible) {
+          hs.el.style.display = "none";
+          continue;
+        }
+        const x = (projVec.x * 0.5 + 0.5) * w;
+        const y = (-projVec.y * 0.5 + 0.5) * h;
+        hs.el.style.display = "flex";
+        hs.el.style.left = `${x.toFixed(1)}px`;
+        hs.el.style.top = `${y.toFixed(1)}px`;
+      }
+    }
+  }
+  rafId = requestAnimationFrame(animate);
+
+  return {
+    addHotspot(spot, el) {
+      hotspotLayer.appendChild(el);
+      hotspotItems.push({ pos: parseVec3(spot.pos3d), el });
+    },
+    focusSpot(spot) {
+      flyTo(spot.cameraTarget, spot.cameraOrbit, 520);
+    },
+    resetCamera() {
+      flyTo(d.model3d.cameraTarget, d.model3d.cameraOrbit, 560);
+    },
+    resize,
+    destroy() {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      renderer.dispose();
+    },
+  };
+}
+
+function setupExplorer(d) {
+  const tab3d = $("tab3d");
+  const tabIso = $("tabIso");
+  const panel3d = $("panel3d");
+  const panelIso = $("panelIso");
+  const btnIsoLayer = $("btnIsoLayer");
+  const isoImage = $("isoImage");
+  const isoCaption = $("isoCaption");
+  const isoHotspots = $("isoHotspots");
+  const districtStrip = $("districtStrip");
+  const btnResetCam = $("btnResetCam");
+
+  // Mode tabs
+  const switchMode = (mode) => {
+    const is3d = mode === "3d";
+    tab3d.classList.toggle("is-active", is3d);
+    tab3d.setAttribute("aria-selected", String(is3d));
+    tabIso.classList.toggle("is-active", !is3d);
+    tabIso.setAttribute("aria-selected", String(!is3d));
+    panel3d.hidden = !is3d;
+    panelIso.hidden = is3d;
+    btnIsoLayer.hidden = is3d;
+    $("explorerHint").textContent = is3d
+      ? "拖曳旋轉、雙指縮放，點擊圓形標記檢視街廓渲染圖"
+      : "點擊圖面上圓形標記，展開各特色街廓渲染照片";
+    if (is3d && viewerApi) {
+      requestAnimationFrame(() => viewerApi.resize());
+    }
+  };
+
+  tab3d.addEventListener("click", () => switchMode("3d"));
+  tabIso.addEventListener("click", () => switchMode("iso"));
+
+  viewerApi = initThreeViewer(d, () => {
+    switchMode("iso");
+    $("explorerHint").textContent = "3D 模型載入異常，已自動切換為 30° 等角構想圖模式";
+  });
+
+  btnResetCam.addEventListener("click", () => {
+    if (viewerApi) viewerApi.resetCamera();
+  });
+
+  // Configure 30° Sasaki isometric image view
+  isoImage.src = showIsoAnalysis ? d.isometric.analysisImage : d.isometric.baseImage;
+  isoCaption.textContent = d.isometric.caption;
+
+  btnIsoLayer.addEventListener("click", () => {
+    showIsoAnalysis = !showIsoAnalysis;
+    btnIsoLayer.setAttribute("aria-pressed", String(showIsoAnalysis));
     isoImage.src = showIsoAnalysis ? d.isometric.analysisImage : d.isometric.baseImage;
-    isoCaption.textContent = d.isometric.caption;
+  });
 
-    btnIsoLayer.addEventListener("click", () => {
-      showIsoAnalysis = !showIsoAnalysis;
-      btnIsoLayer.setAttribute("aria-pressed", String(showIsoAnalysis));
-      isoImage.src = showIsoAnalysis ? d.isometric.analysisImage : d.isometric.baseImage;
+  // Inject circular hotspots onto 3D model, 30° isometric map, and quick-jump strip
+  d.hotspots.forEach((spot) => {
+    // 1) 3D model hotspot button
+    const pin3d = createHotspotPin(spot);
+    pin3d.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (viewerApi) viewerApi.focusSpot(spot);
+      clearTimeout(openTimer);
+      openTimer = setTimeout(() => openGallery(spot), 420);
     });
+    if (viewerApi) {
+      viewerApi.addHotspot(spot, pin3d);
+    }
 
-    // Mode tabs
-    const switchMode = (mode) => {
-      const is3d = mode === "3d";
-      tab3d.classList.toggle("is-active", is3d);
-      tab3d.setAttribute("aria-selected", String(is3d));
-      tabIso.classList.toggle("is-active", !is3d);
-      tabIso.setAttribute("aria-selected", String(!is3d));
-      panel3d.hidden = !is3d;
-      panelIso.hidden = is3d;
-      btnIsoLayer.hidden = is3d;
-      $("explorerHint").textContent = is3d
-        ? "拖曳旋轉、雙指縮放，點擊圓形標記檢視街廓渲染圖"
-        : "點擊圖面上圓形標記，展開各特色街廓渲染照片";
-    };
+    // 2) 30° Isometric hotspot button
+    const pinIso = createHotspotPin(spot);
+    pinIso.style.left = `${spot.isoX}%`;
+    pinIso.style.top = `${spot.isoY}%`;
+    pinIso.addEventListener("click", () => openGallery(spot));
+    isoHotspots.appendChild(pinIso);
 
-    tab3d.addEventListener("click", () => switchMode("3d"));
-    tabIso.addEventListener("click", () => switchMode("iso"));
+    // 3) Quick-jump district pill
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.className = "district-pill";
+    pill.dataset.spotId = spot.id;
+    pill.innerHTML =
+      `<span class="pill-code">${spot.code}</span>` +
+      `<span class="pill-text">${spot.label}</span>` +
+      `<span class="pill-count">${spot.photos.length} 張</span>`;
+    pill.addEventListener("click", () => {
+      if (!panel3d.hidden && viewerApi) viewerApi.focusSpot(spot);
+      openGallery(spot);
+    });
+    districtStrip.appendChild(pill);
+  });
+}
 
-    // Inject circular hotspots onto 3D model, 30° isometric map, and quick-jump strip
-    d.hotspots.forEach((spot) => {
-      // 1) 3D model hotspot button
-      const pin3d = createHotspotPin(spot);
-      pin3d.setAttribute("slot", `hotspot-${spot.id}`);
-      pin3d.setAttribute("data-position", spot.pos3d);
-      pin3d.setAttribute("data-normal", spot.normal3d || "0m 1m 0m");
-      pin3d.addEventListener("click", (e) => {
-        e.stopPropagation();
-        focusSpot(spot, mv);
-        clearTimeout(openTimer);
-        openTimer = setTimeout(() => openGallery(spot), 380);
+function createHotspotPin(spot) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "hotspot-pin";
+  btn.setAttribute("aria-label", `檢視 ${spot.fullTitle} 照片`);
+  btn.innerHTML = `${CAMERA_ICON}<span class="hotspot-tag">${spot.label}</span>`;
+  return btn;
+}
+
+function openGallery(spot) {
+  lastFocusedEl = document.activeElement;
+  activeSpot = spot;
+  activePhotoIdx = 0;
+
+  document.querySelectorAll(".district-pill").forEach((el) => {
+    el.classList.toggle("is-active", el.dataset.spotId === spot.id);
+  });
+
+  $("galleryZone").textContent = spot.zoneTag;
+  $("galleryTitle").textContent = spot.fullTitle;
+  $("gallerySummary").textContent = spot.summary;
+
+  const multi = spot.photos.length > 1;
+  $("galleryPrev").hidden = !multi;
+  $("galleryNext").hidden = !multi;
+
+  renderGalleryPhoto();
+  $("galleryBackdrop").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("galleryClose").focus();
+}
+
+function renderGalleryPhoto() {
+  if (!activeSpot) return;
+  const photos = activeSpot.photos;
+  const p = photos[activePhotoIdx];
+  const img = $("galleryImg");
+  img.onerror = () => {
+    $("galleryCaption").textContent = "圖片載入失敗，請檢查網路或重新整理";
+  };
+  img.src = p.src;
+  img.alt = p.caption;
+  $("galleryCaption").textContent = p.caption;
+  $("galleryMood").textContent = p.mood || "";
+  $("galleryCounter").textContent = `${activePhotoIdx + 1} / ${photos.length}`;
+
+  const dots = $("galleryDots");
+  dots.innerHTML = "";
+  if (photos.length > 1) {
+    photos.forEach((_, idx) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "gallery-dot" + (idx === activePhotoIdx ? " is-active" : "");
+      dot.setAttribute("aria-label", `第 ${idx + 1} 張`);
+      dot.addEventListener("click", () => {
+        activePhotoIdx = idx;
+        renderGalleryPhoto();
       });
-      mv.appendChild(pin3d);
-
-      // 2) 30° Isometric hotspot button
-      const pinIso = createHotspotPin(spot);
-      pinIso.style.left = `${spot.isoX}%`;
-      pinIso.style.top = `${spot.isoY}%`;
-      pinIso.addEventListener("click", () => openGallery(spot));
-      isoHotspots.appendChild(pinIso);
-
-      // 3) Quick-jump district pill
-      const pill = document.createElement("button");
-      pill.type = "button";
-      pill.className = "district-pill";
-      pill.dataset.spotId = spot.id;
-      pill.innerHTML =
-        `<span class="pill-code">${spot.code}</span>` +
-        `<span class="pill-text">${spot.label}</span>` +
-        `<span class="pill-count">${spot.photos.length} 張</span>`;
-      pill.addEventListener("click", () => {
-        if (!panel3d.hidden) focusSpot(spot, mv);
-        openGallery(spot);
-      });
-      districtStrip.appendChild(pill);
+      dots.appendChild(dot);
     });
   }
+}
 
-  function createHotspotPin(spot) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "hotspot-pin";
-    btn.setAttribute("aria-label", `檢視 ${spot.fullTitle} 照片`);
-    btn.innerHTML = `${CAMERA_ICON}<span class="hotspot-tag">${spot.label}</span>`;
-    return btn;
+function stepPhoto(delta) {
+  if (!activeSpot || activeSpot.photos.length <= 1) return;
+  const len = activeSpot.photos.length;
+  activePhotoIdx = (activePhotoIdx + delta + len) % len;
+  renderGalleryPhoto();
+}
+
+function closeGallery() {
+  clearTimeout(openTimer);
+  $("galleryBackdrop").hidden = true;
+  document.body.style.overflow = "";
+  activeSpot = null;
+  if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+    lastFocusedEl.focus();
   }
+}
 
-  function focusSpot(spot, mv) {
-    if (spot.cameraTarget) mv.cameraTarget = spot.cameraTarget;
-    if (spot.cameraOrbit) mv.cameraOrbit = spot.cameraOrbit;
-  }
+function setupGalleryControls() {
+  $("galleryClose").addEventListener("click", closeGallery);
+  $("galleryPrev").addEventListener("click", () => stepPhoto(-1));
+  $("galleryNext").addEventListener("click", () => stepPhoto(1));
 
-  function openGallery(spot) {
-    lastFocusedEl = document.activeElement;
-    activeSpot = spot;
-    activePhotoIdx = 0;
+  $("galleryBackdrop").addEventListener("click", (e) => {
+    if (e.target === $("galleryBackdrop")) closeGallery();
+  });
 
-    document.querySelectorAll(".district-pill").forEach((el) => {
-      el.classList.toggle("is-active", el.dataset.spotId === spot.id);
-    });
-
-    $("galleryZone").textContent = spot.zoneTag;
-    $("galleryTitle").textContent = spot.fullTitle;
-    $("gallerySummary").textContent = spot.summary;
-
-    const multi = spot.photos.length > 1;
-    $("galleryPrev").hidden = !multi;
-    $("galleryNext").hidden = !multi;
-
-    renderGalleryPhoto();
-    $("galleryBackdrop").hidden = false;
-    document.body.style.overflow = "hidden";
-    $("galleryClose").focus();
-  }
-
-  function renderGalleryPhoto() {
+  document.addEventListener("keydown", (e) => {
     if (!activeSpot) return;
-    const photos = activeSpot.photos;
-    const p = photos[activePhotoIdx];
-    const img = $("galleryImg");
-    img.onerror = () => {
-      $("galleryCaption").textContent = "圖片載入失敗，請檢查網路或重新整理";
-    };
-    img.src = p.src;
-    img.alt = p.caption;
-    $("galleryCaption").textContent = p.caption;
-    $("galleryMood").textContent = p.mood || "";
-    $("galleryCounter").textContent = `${activePhotoIdx + 1} / ${photos.length}`;
+    if (e.key === "Escape") closeGallery();
+    if (e.key === "ArrowLeft") stepPhoto(-1);
+    if (e.key === "ArrowRight") stepPhoto(1);
+  });
 
-    const dots = $("galleryDots");
-    dots.innerHTML = "";
-    if (photos.length > 1) {
-      photos.forEach((_, idx) => {
-        const dot = document.createElement("button");
-        dot.type = "button";
-        dot.className = "gallery-dot" + (idx === activePhotoIdx ? " is-active" : "");
-        dot.setAttribute("aria-label", `第 ${idx + 1} 張`);
-        dot.addEventListener("click", () => {
-          activePhotoIdx = idx;
-          renderGalleryPhoto();
-        });
-        dots.appendChild(dot);
-      });
-    }
-  }
+  const viewer = $("galleryViewer");
+  viewer.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+    },
+    { passive: true }
+  );
+  viewer.addEventListener(
+    "touchend",
+    (e) => {
+      if (touchStartX === null) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 42) stepPhoto(dx < 0 ? 1 : -1);
+    },
+    { passive: true }
+  );
+}
 
-  function stepPhoto(delta) {
-    if (!activeSpot || activeSpot.photos.length <= 1) return;
-    const len = activeSpot.photos.length;
-    activePhotoIdx = (activePhotoIdx + delta + len) % len;
-    renderGalleryPhoto();
-  }
-
-  function closeGallery() {
-    clearTimeout(openTimer);
-    $("galleryBackdrop").hidden = true;
-    document.body.style.overflow = "";
-    activeSpot = null;
-    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
-      lastFocusedEl.focus();
-    }
-  }
-
-  function setupGalleryControls() {
-    $("galleryClose").addEventListener("click", closeGallery);
-    $("galleryPrev").addEventListener("click", () => stepPhoto(-1));
-    $("galleryNext").addEventListener("click", () => stepPhoto(1));
-
-    $("galleryBackdrop").addEventListener("click", (e) => {
-      if (e.target === $("galleryBackdrop")) closeGallery();
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (!activeSpot) return;
-      if (e.key === "Escape") closeGallery();
-      if (e.key === "ArrowLeft") stepPhoto(-1);
-      if (e.key === "ArrowRight") stepPhoto(1);
-    });
-
-    // Touch swipe for mobile gallery
-    const viewer = $("galleryViewer");
-    viewer.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
-      },
-      { passive: true }
-    );
-    viewer.addEventListener(
-      "touchend",
-      (e) => {
-        if (touchStartX === null) return;
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        touchStartX = null;
-        if (Math.abs(dx) > 42) stepPhoto(dx < 0 ? 1 : -1);
-      },
-      { passive: true }
-    );
-  }
-
-  init();
-})();
+init();
