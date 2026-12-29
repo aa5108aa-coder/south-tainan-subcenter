@@ -200,20 +200,21 @@ function initThreeViewer(d, onFallbackIso) {
   const hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0xd8d5ce, 1.05);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfffdf8, 1.78);
-  sunLight.position.set(defaultTarget.x + 420, 620, defaultTarget.z + 410);
-  sunLight.target.position.copy(defaultTarget);
+  const sunLight = new THREE.DirectionalLight(0xfffdf8, 1.82);
+  const shadowCenter = new THREE.Vector3(-20, 16, -185);
+  sunLight.position.set(shadowCenter.x + 380, 560, shadowCenter.z + 360);
+  sunLight.target.position.copy(shadowCenter);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 100;
-  sunLight.shadow.camera.far = 2300;
-  sunLight.shadow.camera.left = -740;
-  sunLight.shadow.camera.right = 740;
-  sunLight.shadow.camera.top = 740;
-  sunLight.shadow.camera.bottom = -740;
-  sunLight.shadow.bias = -0.00045;
-  sunLight.shadow.normalBias = 0.55;
-  sunLight.shadow.radius = 2.4;
+  sunLight.shadow.camera.near = 80;
+  sunLight.shadow.camera.far = 1900;
+  sunLight.shadow.camera.left = -480;
+  sunLight.shadow.camera.right = 480;
+  sunLight.shadow.camera.top = 480;
+  sunLight.shadow.camera.bottom = -480;
+  sunLight.shadow.bias = -0.00035;
+  sunLight.shadow.normalBias = 0.42;
+  sunLight.shadow.radius = 2.2;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -270,22 +271,14 @@ function initThreeViewer(d, onFallbackIso) {
     (gltf) => {
       const root = gltf.scene;
       root.traverse((obj) => {
-        // 1) Crisp architectural building edge lines
-        if (obj.isLine || obj.isLineSegments || (obj.name && obj.name.includes("EdgeLines"))) {
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => {
-            if (!m) return;
-            if (m.color && typeof m.color.setHex === "function") {
-              m.color.setHex(0x4a5a68);
-            }
-            m.opacity = 0.78;
-            m.transparent = true;
-            m.depthWrite = false;
-            if ("toneMapped" in m) m.toneMapped = false;
-            m.needsUpdate = true;
-          });
-          obj.castShadow = false;
-          obj.receiveShadow = false;
+        // 1) Hide architectural edge lines (real site shadows define the massing cleanly)
+        if (
+          obj.isLine ||
+          obj.isLineSegments ||
+          (obj.name && obj.name.includes("EdgeLines")) ||
+          (obj.material && obj.material.name === "Mat_Site_ArchitecturalEdges")
+        ) {
+          obj.visible = false;
           return;
         }
 
@@ -348,10 +341,76 @@ function initThreeViewer(d, onFallbackIso) {
           return;
         }
 
-        // 3) Architectural clay massing, decks, skybridges, parks & context -> real cast/receive shadows
+        // 3) Surrounding 3-district context buildings -> no cast/receive shadows (keep shadows inside site only)
+        if (matName === "Mat_Context_OrigWhite") {
+          obj.castShadow = false;
+          obj.receiveShadow = false;
+          return;
+        }
+
+        // 4) Eliminate Z-fighting on green parkway (綠園道), park paths, sidewalks & roads
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        if (matName === "Mat_Road_WhisperGrey") {
+          obj.castShadow = false;
+          obj.receiveShadow = true;
+          mats.forEach((m) => {
+            if (!m) return;
+            m.polygonOffset = true;
+            m.polygonOffsetFactor = 4;
+            m.polygonOffsetUnits = 4;
+            m.needsUpdate = true;
+          });
+          return;
+        }
+
+        if (matName === "Mat_08_Ground_Sidewalk_Plinths") {
+          obj.castShadow = false;
+          obj.receiveShadow = true;
+          mats.forEach((m) => {
+            if (!m) return;
+            m.polygonOffset = true;
+            m.polygonOffsetFactor = 2;
+            m.polygonOffsetUnits = 2;
+            m.needsUpdate = true;
+          });
+          return;
+        }
+
+        if (matName === "Mat_Parks_OrigPastel") {
+          obj.castShadow = false;
+          obj.receiveShadow = true;
+          obj.geometry.computeBoundingBox();
+          const bb = obj.geometry.boundingBox;
+          if (bb && bb.max.y < 1.8) {
+            obj.position.y += 0.14;
+          }
+          mats.forEach((m) => {
+            if (!m) return;
+            m.polygonOffset = true;
+            m.polygonOffsetFactor = -1;
+            m.polygonOffsetUnits = -1;
+            m.needsUpdate = true;
+          });
+          return;
+        }
+
+        if (matName === "Mat_08_Ground_ParkPaths") {
+          obj.castShadow = false;
+          obj.receiveShadow = true;
+          obj.position.y += 0.24;
+          mats.forEach((m) => {
+            if (!m) return;
+            m.polygonOffset = true;
+            m.polygonOffsetFactor = -3;
+            m.polygonOffsetUnits = -3;
+            m.needsUpdate = true;
+          });
+          return;
+        }
+
+        // 5) Project site buildings, decks, skybridges, station, Costco & Wenjiao 1 -> real site-only shadows
         obj.castShadow = true;
         obj.receiveShadow = true;
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         mats.forEach((m) => {
           if (!m) return;
           if (!m.transparent && typeof m.roughness === "number") {
