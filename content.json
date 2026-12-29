@@ -16,7 +16,7 @@
     "autoScrollOnEnd": true
   },
   "model3d": {
-    "glbSrc": "models/southtainan_sasaki.glb",
+    "glbSrc": "models/southtainan_sasaki.glb?v=30",
     "poster": "media/sasaki_iso_base.jpg",
     "cameraOrbit": "-45deg 54deg 1480m",
     "cameraTarget": "-20m 16m -150m",

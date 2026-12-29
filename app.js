@@ -220,6 +220,19 @@
           if (obj.isDirectionalLight && !DirLightCtor) {
             DirLightCtor = obj.constructor;
           }
+          if (obj.isLine || obj.isLineSegments || (obj.name && obj.name.includes("EdgeLines"))) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              if (!m) return;
+              if (m.color && typeof m.color.setHex === "function") {
+                m.color.setHex(0x3a4856);
+              }
+              m.opacity = 0.90;
+              m.transparent = true;
+              if ("toneMapped" in m) m.toneMapped = false;
+              m.needsUpdate = true;
+            });
+          }
           if (obj.isMesh) {
             const matName = obj.material && obj.material.name ? obj.material.name : "";
             const isTree =
