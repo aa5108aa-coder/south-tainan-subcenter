@@ -117,8 +117,8 @@
       "normal3d": "0m 1m 0m",
       "cameraOrbit": "-45deg 56deg 380m",
       "cameraTarget": "-92m 14m -305m",
-      "isoX": 36.63,
-      "isoY": 35.72,
+      "isoX": 37.2,
+      "isoY": 39.5,
       "photos": [
         {
           "src": "media/blocks/b2_courtyard.jpg",
@@ -134,12 +134,12 @@
       "fullTitle": "B1 北端商業廣場與轉乘節點",
       "zoneTag": "林森路入口廣場",
       "summary": "作為北側林森路與二層公共主軸的起點，透過大跨距弧形雨遮、木構休憩棚架與二層觀景露臺迎接往來文化中心與轉乘站的人潮。",
-      "pos3d": "-195m 22m -420m",
+      "pos3d": "-291m 24m -405m",
       "normal3d": "0m 1m 0m",
       "cameraOrbit": "-50deg 60deg 400m",
-      "cameraTarget": "-195m 12m -420m",
-      "isoX": 25.5,
-      "isoY": 30.5,
+      "cameraTarget": "-291m 14m -405m",
+      "isoX": 25.2,
+      "isoY": 45.5,
       "photos": [
         {
           "src": "media/blocks/b1_plaza.jpg",
@@ -176,10 +176,10 @@
       "fullTitle": "鄰里住宅・開放中庭街廓",
       "zoneTag": "低密度宜居社區",
       "summary": "延續臺南尺度退縮配置，以大草坪共享中庭取代封閉圍牆，串起單車通勤道、鄰里活動亭與多層次亞熱帶喬木樹蔭。",
-      "pos3d": "58m 28m -435m",
+      "pos3d": "88m 24m -442m",
       "normal3d": "0m 1m 0m",
       "cameraOrbit": "-45deg 56deg 440m",
-      "cameraTarget": "58m 16m -435m",
+      "cameraTarget": "88m 14m -442m",
       "isoX": 36.92,
       "isoY": 26.32,
       "photos": [
@@ -197,12 +197,12 @@
       "fullTitle": "鐵道綠園道與捷運紅線廊帶",
       "zoneTag": "生態交通綠軸",
       "summary": "沿鐵路地下化後騰空廊帶鋪設雙向人行與自行車綠軸，並以輕盈高架天橋銜接捷運紅線 R02 站與南側公 61 公園，形成貫穿基地的綠色動脈。",
-      "pos3d": "-270m 16m -65m",
+      "pos3d": "-206m 16m -110m",
       "normal3d": "0m 1m 0m",
       "cameraOrbit": "-38deg 60deg 420m",
-      "cameraTarget": "-270m 10m -65m",
-      "isoX": 39.04,
-      "isoY": 57.56,
+      "cameraTarget": "-206m 10m -110m",
+      "isoX": 34.5,
+      "isoY": 51.5,
       "photos": [
         {
           "src": "media/blocks/parkway_day.jpg",
