@@ -128,10 +128,94 @@
     mv.setAttribute("shadow-intensity", d.model3d.shadowIntensity);
     mv.setAttribute("shadow-softness", d.model3d.shadowSoftness);
 
+    // 360-degree Y-axis cylindrical billboarding for 2D SASAKI collage tree cards
+    let mvSceneRef = null;
+    let treeBillboards = [];
+
+    const updateTreeBillboards = () => {
+      if (!treeBillboards.length) return;
+      const orbit = mv.getCameraOrbit();
+      const theta = orbit ? orbit.theta : 0;
+      for (let i = 0; i < treeBillboards.length; i++) {
+        const item = treeBillboards[i];
+        item.mesh.rotation.y = theta - item.baseYaw;
+      }
+      if (mvSceneRef && typeof mvSceneRef.queueRender === "function") {
+        mvSceneRef.queueRender();
+      }
+    };
+
+    const initTreeBillboards = () => {
+      try {
+        const sceneSym = Object.getOwnPropertySymbols(mv).find((s) => s.description === "scene");
+        mvSceneRef = sceneSym ? mv[sceneSym] : null;
+        if (!mvSceneRef) return;
+        treeBillboards = [];
+        mvSceneRef.traverse((obj) => {
+          if (!obj.isMesh || !obj.geometry) return;
+          const isTree =
+            (obj.name && obj.name.startsWith("TreeCard_")) ||
+            (obj.parent && obj.parent.name && obj.parent.name.startsWith("TreeCard_")) ||
+            (obj.material && obj.material.name && obj.material.name.startsWith("Mat_Sasaki_V2_"));
+          if (!isTree) return;
+          if (!obj.userData._bbInit) {
+            obj.userData._bbInit = true;
+            if (obj.geometry.userData && obj.geometry.userData._bbCentered) {
+              obj.geometry = obj.geometry.clone();
+            }
+            const geom = obj.geometry;
+            geom.computeBoundingBox();
+            const bb = geom.boundingBox;
+            if (!bb) return;
+            const cx = (bb.min.x + bb.max.x) * 0.5;
+            const cy = bb.min.y;
+            const cz = (bb.min.z + bb.max.z) * 0.5;
+
+            // Find widest horizontal span vector of the flat tree card to compute its facing normal
+            const pos = geom.attributes.position;
+            let bestDist2 = -1;
+            let wx = 1, wz = 0;
+            const n = Math.min(pos.count, 32);
+            for (let a = 0; a < n; a++) {
+              const ax = pos.getX(a), az = pos.getZ(a);
+              for (let b = a + 1; b < n; b++) {
+                const dx = pos.getX(b) - ax;
+                const dz = pos.getZ(b) - az;
+                const d2 = dx * dx + dz * dz;
+                if (d2 > bestDist2) {
+                  bestDist2 = d2;
+                  wx = dx;
+                  wz = dz;
+                }
+              }
+            }
+            const baseYaw = Math.atan2(-wz, wx);
+
+            geom.translate(-cx, -cy, -cz);
+            geom.computeBoundingBox();
+            geom.computeBoundingSphere();
+            geom.userData = geom.userData || {};
+            geom.userData._bbCentered = true;
+
+            obj.position.set(obj.position.x + cx, obj.position.y + cy, obj.position.z + cz);
+            obj.userData._bbBaseYaw = baseYaw;
+          }
+          treeBillboards.push({ mesh: obj, baseYaw: obj.userData._bbBaseYaw || 0 });
+        });
+        window.__treeBillboardCount = treeBillboards.length;
+        updateTreeBillboards();
+      } catch (err) {
+        console.warn("Tree billboard init skipped:", err);
+      }
+    };
+
     mv.addEventListener("load", () => {
       const prog = $("mvProgress");
       if (prog) prog.style.opacity = "0";
+      initTreeBillboards();
     });
+
+    mv.addEventListener("camera-change", updateTreeBillboards);
 
     mv.addEventListener("error", () => {
       const prog = $("mvProgress");
