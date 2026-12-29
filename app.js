@@ -11,6 +11,8 @@
   let activePhotoIdx = 0;
   let showIsoAnalysis = true;
   let touchStartX = null;
+  let lastFocusedEl = null;
+  let openTimer = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -131,6 +133,13 @@
       if (prog) prog.style.opacity = "0";
     });
 
+    mv.addEventListener("error", () => {
+      const prog = $("mvProgress");
+      if (prog) prog.style.display = "none";
+      switchMode("iso");
+      $("explorerHint").textContent = "3D 模型載入異常，已自動切換為 30° 等角構想圖模式";
+    });
+
     btnResetCam.addEventListener("click", () => {
       mv.cameraOrbit = d.model3d.cameraOrbit;
       mv.cameraTarget = d.model3d.cameraTarget;
@@ -175,7 +184,8 @@
       pin3d.addEventListener("click", (e) => {
         e.stopPropagation();
         focusSpot(spot, mv);
-        openGallery(spot);
+        clearTimeout(openTimer);
+        openTimer = setTimeout(() => openGallery(spot), 380);
       });
       mv.appendChild(pin3d);
 
@@ -218,6 +228,7 @@
   }
 
   function openGallery(spot) {
+    lastFocusedEl = document.activeElement;
     activeSpot = spot;
     activePhotoIdx = 0;
 
@@ -236,6 +247,7 @@
     renderGalleryPhoto();
     $("galleryBackdrop").hidden = false;
     document.body.style.overflow = "hidden";
+    $("galleryClose").focus();
   }
 
   function renderGalleryPhoto() {
@@ -243,6 +255,9 @@
     const photos = activeSpot.photos;
     const p = photos[activePhotoIdx];
     const img = $("galleryImg");
+    img.onerror = () => {
+      $("galleryCaption").textContent = "圖片載入失敗，請檢查網路或重新整理";
+    };
     img.src = p.src;
     img.alt = p.caption;
     $("galleryCaption").textContent = p.caption;
@@ -274,9 +289,13 @@
   }
 
   function closeGallery() {
+    clearTimeout(openTimer);
     $("galleryBackdrop").hidden = true;
     document.body.style.overflow = "";
     activeSpot = null;
+    if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      lastFocusedEl.focus();
+    }
   }
 
   function setupGalleryControls() {
