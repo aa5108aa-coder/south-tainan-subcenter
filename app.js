@@ -158,8 +158,13 @@ function setupHeroVideo(v) {
 
   const INTRO_SEEN_KEY = "st_intro_seen_v18";
   const forceSkipIntro = urlParams.get("skipIntro") === "1";
-  const introSrc = v.src;
-  const loopSrc = v.loopSrc || v.src;
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const preferMobileVideo =
+    window.matchMedia("(max-width: 767px)").matches ||
+    Boolean(conn && (conn.saveData || /2g|3g/.test(conn.effectiveType || "")));
+  const introSrc = preferMobileVideo && v.mobileSrc ? v.mobileSrc : v.src;
+  const loopSrc = preferMobileVideo && v.mobileLoopSrc ? v.mobileLoopSrc : (v.loopSrc || v.src);
+  window.__videoQuality = preferMobileVideo ? "720p-mobile" : "1080p-desktop";
   let inIntro = !forceSkipIntro && !sessionStorage.getItem(INTRO_SEEN_KEY);
 
   video.poster = v.poster;

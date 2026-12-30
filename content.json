@@ -13,6 +13,8 @@
   "video": {
     "src": "media/hero_film.mp4?v=18",
     "loopSrc": "media/hero_bg_loop.mp4?v=18",
+    "mobileSrc": "media/hero_film_mobile.mp4?v=18",
+    "mobileLoopSrc": "media/hero_bg_loop_mobile.mp4?v=18",
     "poster": "media/hero_poster.jpg?v=18",
     "autoScrollOnEnd": false
   },
