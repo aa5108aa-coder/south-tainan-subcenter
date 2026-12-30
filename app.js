@@ -599,13 +599,21 @@ function initThreeViewer(d, onFallbackIso) {
       // 2F Skybridge Mode (supports both assembled X-Ray and 3-tier exploded diagram)
       if (analysisMode === "skybridge") {
         if (tier === 3) {
-          if (sub === "rail") mesh.material = palette.explode.rail;
-          else if (sub === "struct") mesh.material = palette.explode.beamPier;
-          else if (sub === "podiumGreen") mesh.material = palette.explode.podiumGreen;
-          else mesh.material = palette.explode.deck;
-          mesh.renderOrder = 6;
+          if (role === "tree") {
+            mesh.material = origMaterial;
+            mesh.renderOrder = 7;
+          } else {
+            if (sub === "rail") mesh.material = palette.explode.rail;
+            else if (sub === "struct") mesh.material = palette.explode.beamPier;
+            else if (sub === "podiumGreen") mesh.material = palette.explode.podiumGreen;
+            else mesh.material = palette.explode.deck;
+            mesh.renderOrder = 6;
+          }
         } else if (tier === 2) {
-          if (!isExplodedView) {
+          if (role === "tree") {
+            mesh.material = getDimTreeMat(origMaterial, isExplodedView ? 0.68 : 0.24);
+            mesh.renderOrder = 3;
+          } else if (!isExplodedView) {
             mesh.material = palette.dim.vellum;
             mesh.renderOrder = 2;
           } else if (sub === "roofGreen") {
@@ -926,6 +934,8 @@ function initThreeViewer(d, onFallbackIso) {
       const westCommercialGrounds = [];
       const westCommercialMeshes = [];
       const wenjiaoLawnMeshes = [];
+      const roofLawnMeshes = [];
+      const podiumLawnMeshes = [];
       const pendingClassify = [];
 
       root.traverse((obj) => {
@@ -1097,6 +1107,8 @@ function initThreeViewer(d, onFallbackIso) {
         }
 
         // Site buildings, decks, skybridges, station, Costco & Wenjiao 1
+        if (matName === "Mat_05_Landscape_RoofLawn") roofLawnMeshes.push(obj);
+        if (matName === "Mat_05_Landscape_PodiumLawn") podiumLawnMeshes.push(obj);
         obj.castShadow = true;
         obj.receiveShadow = true;
         const clayOverrides = {
@@ -1191,9 +1203,19 @@ function initThreeViewer(d, onFallbackIso) {
           clone.receiveShadow = false;
           scene.add(clone);
           treeBillboards.push({ mesh: clone, baseYaw: template.baseYaw });
-          clonedTrees.push(clone);
+          clonedTrees.push({ mesh: clone, tier: 1 });
           existingTreePts.push({ x, z });
         });
+
+        const getTemplateHalfWidth = (mesh) => {
+          if (!mesh.geometry) return 8.0;
+          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+          const bb = mesh.geometry.boundingBox;
+          if (!bb) return 8.0;
+          return 0.5 * Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+        };
+
+        const origTreeCountGlobal = treeBillboards.length;
 
         if (wenjiaoLawnMeshes.length > 0) {
           const lawnBox = new THREE.Box3();
@@ -1205,18 +1227,29 @@ function initThreeViewer(d, onFallbackIso) {
             });
           });
 
-          const wenjiaoBuildingBoxes = [];
+          const wenjiaoObstacles2D = [];
           westCommercialMeshes.forEach((m) => {
             tmpBox.setFromObject(m);
-            if (tmpBox.max.y > 1.2 && tmpBox.intersectsBox(lawnBox)) {
-              wenjiaoBuildingBoxes.push(tmpBox.clone().expandByScalar(6.0));
+            if (tmpBox.max.y <= 0.5) return;
+            const overlapsXZ =
+              tmpBox.max.x >= lawnBox.min.x - 20 &&
+              tmpBox.min.x <= lawnBox.max.x + 20 &&
+              tmpBox.max.z >= lawnBox.min.z - 20 &&
+              tmpBox.min.z <= lawnBox.max.z + 20;
+            if (overlapsXZ) {
+              wenjiaoObstacles2D.push({
+                minX: tmpBox.min.x,
+                maxX: tmpBox.max.x,
+                minZ: tmpBox.min.z,
+                maxZ: tmpBox.max.z,
+              });
             }
           });
 
           const raycaster = new THREE.Raycaster();
           const rayOrigin = new THREE.Vector3();
           const rayDir = new THREE.Vector3(0, -1, 0);
-          const origTreeCount = treeBillboards.length;
+          const origTreeCount = origTreeCountGlobal;
 
           let seed = 20261230;
           const rand = () => {
@@ -1227,12 +1260,24 @@ function initThreeViewer(d, onFallbackIso) {
           let wenjiaoAdded = 0;
 
           const tryPlaceWenjiaoTree = (x, z, minSpacing) => {
-            if (x < lawnBox.min.x + 4 || x > lawnBox.max.x - 4) return false;
-            if (z < lawnBox.min.z + 4 || z > lawnBox.max.z - 4) return false;
-            const blocked = wenjiaoBuildingBoxes.some(
-              (b) => x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z
+            if (x < lawnBox.min.x + 6 || x > lawnBox.max.x - 6) return false;
+            if (z < lawnBox.min.z + 6 || z > lawnBox.max.z - 6) return false;
+
+            const template = treeBillboards[(wenjiaoAdded * 11 + 3) % origTreeCount];
+            const halfW = getTemplateHalfWidth(template.mesh);
+            let s = 0.68 + rand() * 0.34;
+            if (halfW * s > 9.0) s = 9.0 / halfW;
+            const clearPad = Math.max(9.0, halfW * s + 3.5);
+
+            const blocked = wenjiaoObstacles2D.some(
+              (b) =>
+                x >= b.minX - clearPad &&
+                x <= b.maxX + clearPad &&
+                z >= b.minZ - clearPad &&
+                z <= b.maxZ + clearPad
             );
             if (blocked) return false;
+
             const tooClose = existingTreePts.some(
               (p) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < minSpacing * minSpacing
             );
@@ -1243,54 +1288,181 @@ function initThreeViewer(d, onFallbackIso) {
             const hits = raycaster.intersectObjects(wenjiaoLawnMeshes, false);
             if (!hits.length) return false;
 
-            const template = treeBillboards[(wenjiaoAdded * 11 + 3) % origTreeCount];
             const clone = template.mesh.clone();
             clone.position.set(x, Math.max(0.14, hits[0].point.y), z);
-            const s = 0.78 + rand() * 0.5;
             clone.scale.set(s, s, s);
             clone.castShadow = false;
             clone.receiveShadow = false;
             scene.add(clone);
             treeBillboards.push({ mesh: clone, baseYaw: template.baseYaw });
-            clonedTrees.push(clone);
+            clonedTrees.push({ mesh: clone, tier: 1 });
             existingTreePts.push({ x, z });
             wenjiaoAdded++;
             return true;
           };
 
-          // Pass 1: Perimeter park avenue belt around the L-shaped Wenjiao 1 lawn
-          for (let z = -228; z <= -28; z += 17) {
-            tryPlaceWenjiaoTree(30 + rand() * 14, z + (rand() - 0.5) * 6, 14);
-            tryPlaceWenjiaoTree(46 + rand() * 10, z + 8 + (rand() - 0.5) * 6, 14);
+          // Pass 1: Light single staggered perimeter park edge around Wenjiao 1
+          for (let z = -224; z <= -32; z += 26) {
+            tryPlaceWenjiaoTree(34 + rand() * 14, z + (rand() - 0.5) * 6, 18);
           }
-          for (let x = 232; x <= 496; x += 18) {
-            tryPlaceWenjiaoTree(x + (rand() - 0.5) * 6, -268 + rand() * 16, 14);
-            tryPlaceWenjiaoTree(x + 9 + (rand() - 0.5) * 6, -252 + rand() * 12, 14);
+          for (let x = 236; x <= 492; x += 26) {
+            tryPlaceWenjiaoTree(x + (rand() - 0.5) * 6, -264 + rand() * 16, 18);
           }
-          for (let z = -260; z <= -96; z += 18) {
-            tryPlaceWenjiaoTree(480 + rand() * 24, z + (rand() - 0.5) * 6, 14);
+          for (let z = -254; z <= -98; z += 26) {
+            tryPlaceWenjiaoTree(482 + rand() * 20, z + (rand() - 0.5) * 6, 18);
           }
-          for (let x = 236; x <= 438; x += 18) {
-            tryPlaceWenjiaoTree(x + (rand() - 0.5) * 6, 68 + rand() * 22, 14);
+          for (let x = 240; x <= 434; x += 26) {
+            tryPlaceWenjiaoTree(x + (rand() - 0.5) * 6, 70 + rand() * 18, 18);
           }
 
-          // Pass 2: Lush organic campus woodland groves (clusters of 3-6 trees)
-          const targetTrees = 155;
+          // Pass 2: Breathable organic campus groves (balanced ~85 trees total)
+          const targetTrees = 85;
           let attempts = 0;
           while (wenjiaoAdded < targetTrees && attempts < 2400) {
             attempts++;
-            const cx = lawnBox.min.x + 8 + rand() * (lawnBox.max.x - lawnBox.min.x - 16);
-            const cz = lawnBox.min.z + 8 + rand() * (lawnBox.max.z - lawnBox.min.z - 16);
-            if (!tryPlaceWenjiaoTree(cx, cz, 12.5)) continue;
-            const clusterSize = 2 + Math.floor(rand() * 4);
+            const cx = lawnBox.min.x + 10 + rand() * (lawnBox.max.x - lawnBox.min.x - 20);
+            const cz = lawnBox.min.z + 10 + rand() * (lawnBox.max.z - lawnBox.min.z - 20);
+            if (!tryPlaceWenjiaoTree(cx, cz, 20)) continue;
+            const clusterSize = 1 + Math.floor(rand() * 3);
             for (let k = 0; k < clusterSize && wenjiaoAdded < targetTrees; k++) {
               const ang = rand() * Math.PI * 2;
-              const dist = 10.5 + rand() * 14;
-              tryPlaceWenjiaoTree(cx + Math.cos(ang) * dist, cz + Math.sin(ang) * dist, 10.5);
+              const dist = 13.5 + rand() * 14;
+              tryPlaceWenjiaoTree(cx + Math.cos(ang) * dist, cz + Math.sin(ang) * dist, 13.5);
             }
           }
+          window.__wenjiaoObstacleCount = wenjiaoObstacles2D.length;
           window.__wenjiaoTreesAdded = wenjiaoAdded;
         }
+
+        // Populate delicate small plantings on rooftop lawns (L2) and 2F podium lawns (L3)
+        let roofTreesAdded = 0;
+        const populateElevatedLawn = (lawnMeshes, tier, seedOffset) => {
+          if (!lawnMeshes.length) return;
+          const raycaster = new THREE.Raycaster();
+          const rayOrigin = new THREE.Vector3();
+          const rayDir = new THREE.Vector3(0, -1, 0);
+
+          let seed = 20261230 + seedOffset * 997;
+          const rand = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+          };
+
+          // Deduplicate coplanar top/bottom primitives, keeping only the highest top face
+          const deduped = [];
+          lawnMeshes.forEach((lm) => {
+            const lmMats = Array.isArray(lm.material) ? lm.material : [lm.material];
+            lmMats.forEach((m) => {
+              if (m) m.side = THREE.DoubleSide;
+            });
+            const lbb = new THREE.Box3().setFromObject(lm);
+            const dx = lbb.max.x - lbb.min.x;
+            const dz = lbb.max.z - lbb.min.z;
+            if (dx <= 3.5 || dz <= 3.5) return;
+            const matchIdx = deduped.findIndex(
+              (d) =>
+                Math.abs(d.box.min.x - lbb.min.x) < 1.2 &&
+                Math.abs(d.box.max.x - lbb.max.x) < 1.2 &&
+                Math.abs(d.box.min.z - lbb.min.z) < 1.2 &&
+                Math.abs(d.box.max.z - lbb.max.z) < 1.2
+            );
+            if (matchIdx >= 0) {
+              if (lbb.max.y > deduped[matchIdx].box.max.y) {
+                deduped[matchIdx] = { mesh: lm, box: lbb };
+              }
+            } else {
+              deduped.push({ mesh: lm, box: lbb });
+            }
+          });
+
+          deduped.forEach(({ mesh: lm, box: lbb }, lawnIdx) => {
+            const topY = lbb.max.y;
+            const upperObstacles2D = [];
+            westCommercialMeshes.forEach((m) => {
+              if (m === lm) return;
+              tmpBox.setFromObject(m);
+              if (tmpBox.max.y <= topY + 1.5) return;
+              const overlapsXZ =
+                tmpBox.max.x >= lbb.min.x - 8 &&
+                tmpBox.min.x <= lbb.max.x + 8 &&
+                tmpBox.max.z >= lbb.min.z - 8 &&
+                tmpBox.min.z <= lbb.max.z + 8;
+              if (overlapsXZ) {
+                upperObstacles2D.push({
+                  minX: tmpBox.min.x,
+                  maxX: tmpBox.max.x,
+                  minZ: tmpBox.min.z,
+                  maxZ: tmpBox.max.z,
+                });
+              }
+            });
+
+            const area = (lbb.max.x - lbb.min.x) * (lbb.max.z - lbb.min.z);
+            const targetCount = Math.max(2, Math.min(8, Math.round(area / 120)));
+            const placedOnLawn = [];
+            let placed = 0;
+
+            for (let att = 0; att < targetCount * 28 && placed < targetCount; att++) {
+              const x = lbb.min.x + 1.8 + rand() * Math.max(0.1, lbb.max.x - lbb.min.x - 3.6);
+              const z = lbb.min.z + 1.8 + rand() * Math.max(0.1, lbb.max.z - lbb.min.z - 3.6);
+
+              if (placedOnLawn.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 6.5 * 6.5)) continue;
+
+              const template = treeBillboards[(lawnIdx * 5 + placed * 13 + seedOffset) % origTreeCountGlobal];
+              const halfW = getTemplateHalfWidth(template.mesh);
+              const desiredHalfW = 2.0 + rand() * 1.1;
+              const s = Math.max(0.22, Math.min(0.45, desiredHalfW / halfW));
+              const clearPad = Math.max(3.2, halfW * s + 1.4);
+
+              const blocked = upperObstacles2D.some(
+                (b) =>
+                  x >= b.minX - clearPad &&
+                  x <= b.maxX + clearPad &&
+                  z >= b.minZ - clearPad &&
+                  z <= b.maxZ + clearPad
+              );
+              if (blocked) continue;
+
+              rayOrigin.set(x, topY + 6, z);
+              raycaster.set(rayOrigin, rayDir);
+              const hits = raycaster.intersectObjects([lm], false);
+              if (!hits.length || Math.abs(hits[0].point.y - topY) > 0.8) continue;
+
+              // Inset probe check so angled lawns never spawn plants outside polygon edges
+              let inside = true;
+              const probes = [
+                [x + 1.4, z],
+                [x - 1.4, z],
+                [x, z + 1.4],
+                [x, z - 1.4],
+              ];
+              let hitCount = 0;
+              for (const [px, pz] of probes) {
+                rayOrigin.set(px, topY + 6, pz);
+                raycaster.set(rayOrigin, rayDir);
+                if (raycaster.intersectObjects([lm], false).length) hitCount++;
+              }
+              if (hitCount < 2) inside = false;
+              if (!inside) continue;
+
+              const clone = template.mesh.clone();
+              clone.position.set(x, hits[0].point.y, z);
+              clone.scale.set(s, s, s);
+              clone.castShadow = false;
+              clone.receiveShadow = false;
+              scene.add(clone);
+              treeBillboards.push({ mesh: clone, baseYaw: template.baseYaw });
+              clonedTrees.push({ mesh: clone, tier });
+              placedOnLawn.push({ x, z });
+              placed++;
+              roofTreesAdded++;
+            }
+          });
+        };
+
+        populateElevatedLawn(roofLawnMeshes, 2, 101);
+        populateElevatedLawn(podiumLawnMeshes, 3, 202);
+        window.__roofTreesAdded = roofTreesAdded;
       }
 
       // Finalize classification table after all material overrides & tree clones exist
@@ -1311,15 +1483,16 @@ function initThreeViewer(d, onFallbackIso) {
         });
         zoneCounts[cls.zone] = (zoneCounts[cls.zone] || 0) + 1;
       });
-      clonedTrees.forEach((clone) => {
+      clonedTrees.forEach(({ mesh: clone, tier }) => {
+        const liftY = tier === 3 ? TIER3_LIFT : tier === 2 ? TIER2_LIFT : 0;
         classifiedMeshes.push({
           mesh: clone,
           zone: "green",
           role: "tree",
-          sub: null,
-          tier: 1,
+          sub: tier === 3 ? "podiumTree" : tier === 2 ? "roofTree" : null,
+          tier,
           baseY: clone.position.y,
-          liftY: 0,
+          liftY,
           origMaterial: clone.material,
         });
         zoneCounts.green = (zoneCounts.green || 0) + 1;
