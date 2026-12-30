@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>南臺南站副都心｜城南新序・聚合心城</title>
   <meta name="description" content="國立成功大學都市計劃學系第六組（115學年度）南臺南站副都心空間構想 3D 互動與影片展示。" />
-  <meta name="theme-color" content="#163345" />
+  <meta name="theme-color" content="#142E3E" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="南臺南站副都心｜城南新序・聚合心城" />
   <meta property="og:description" content="國立成功大學都市計劃學系第六組（115 學年度）南臺南站副都心 3D 互動模型與空間構想展示。" />
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=38" />
+  <link rel="stylesheet" href="style.css?v=40" />
   <script type="importmap">
   {
     "imports": {
@@ -67,7 +67,7 @@
       <div class="hero-actions">
         <button class="btn-primary" id="btnExplore" type="button">
           <span>探索 3D 基地模型</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
         </button>
         <button class="btn-ghost" id="btnReplay" type="button">全螢幕重播影片</button>
       </div>
@@ -75,24 +75,36 @@
   </header>
 
   <main>
-    <!-- 2. Concept Intro Band -->
+    <!-- 2. Editorial Concept Intro Band -->
     <section class="intro" aria-label="計畫簡介">
       <div class="container intro-grid">
-        <p class="intro-lead" id="siteDescription"></p>
-        <div class="intro-meta">
-          <span class="meta-dot"></span>
-          <span>點擊下方基地模型上的圓形圖示，即可展開各街廓高畫質渲染照片</span>
+        <div class="intro-main">
+          <p class="intro-lead" id="siteDescription"></p>
         </div>
+        <dl class="intro-pillars" aria-label="空間策略主軸">
+          <div class="pillar-item">
+            <dt>雙鐵門戶轉乘</dt>
+            <dd>臺鐵南臺南站與捷運紅線高架串聯</dd>
+          </div>
+          <div class="pillar-item">
+            <dt>二層立體步行</dt>
+            <dd>跨街天橋與人工平台實現人車分流</dd>
+          </div>
+          <div class="pillar-item">
+            <dt>綠網日常街廓</dt>
+            <dd>鐵道綠園道、商務中庭與文教場域</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
-    <!-- 3. Interactive Sasaki 3D Model / 30° Isometric Stage -->
+    <!-- 3. Wide Architectural 3D Exhibition Stage -->
     <section class="explorer" id="explorer" aria-label="互動基地模型">
-      <div class="container">
+      <div class="container container-wide">
         <div class="explorer-bar">
           <div>
             <h2 class="section-heading">基地空間模型與特色街廓</h2>
-            <p class="section-note" id="explorerHint">拖曳旋轉、雙指縮放，點擊圓形標記檢視街廓渲染圖</p>
+            <p class="section-note" id="explorerHint">拖曳旋轉、雙指縮放，點擊圖上標記或切換上方模式探索機能配置</p>
           </div>
 
           <div class="mode-controls">
@@ -115,39 +127,102 @@
             id="sasakiViewer"
             class="three-viewer"
             role="application"
-            aria-label="南臺南站副都心 Sasaki 風格 3D 互動模型"
+            aria-label="南臺南站副都心 3D 互動基地模型"
           >
             <canvas id="threeCanvas"></canvas>
             <div class="three-hotspots" id="threeHotspots"></div>
+
+            <!-- Top Frosted HUD Controls -->
+            <div class="hud-top">
+              <div class="hud-mode-bar" role="tablist" aria-label="空間分析模式">
+                <button class="hud-tab is-active" type="button" role="tab" aria-selected="true" data-analysis="tour">實景導覽</button>
+                <button class="hud-tab" type="button" role="tab" aria-selected="false" data-analysis="zoning">機能分區</button>
+                <button class="hud-tab" type="button" role="tab" aria-selected="false" data-analysis="skybridge">立體步行</button>
+              </div>
+
+              <div class="hud-cam-bar" role="group" aria-label="視角與標記控制">
+                <button class="hud-btn is-active" id="btnViewIso" type="button" aria-pressed="true">鳥瞰</button>
+                <button class="hud-btn" id="btnViewPlan" type="button" aria-pressed="false">平面</button>
+                <span class="hud-sep" aria-hidden="true"></span>
+                <button class="hud-btn is-active" id="btnTogglePins" type="button" aria-pressed="true">標記</button>
+                <button class="hud-btn" id="btnResetCam" type="button" title="重設視角">重置</button>
+              </div>
+            </div>
+
+            <!-- Bottom-Center Floating Functional Filter Dock (shown in Zoning mode) -->
+            <div class="zoning-dock" id="zoningDock" role="group" aria-label="機能分區篩選" hidden>
+              <button class="zone-chip is-active" type="button" data-zone="all">
+                <span class="zone-swatch zone-swatch-multi"></span>
+                <span>全區總覽</span>
+              </button>
+              <button class="zone-chip" type="button" data-zone="commercial">
+                <span class="zone-swatch" style="--sw: var(--z-commercial)"></span>
+                <span>商業消費</span>
+              </button>
+              <button class="zone-chip" type="button" data-zone="residential">
+                <span class="zone-swatch" style="--sw: var(--z-residential)"></span>
+                <span>住宅生活</span>
+              </button>
+              <button class="zone-chip" type="button" data-zone="transit">
+                <span class="zone-swatch" style="--sw: var(--z-transit)"></span>
+                <span>雙鐵交通</span>
+              </button>
+              <button class="zone-chip" type="button" data-zone="culture">
+                <span class="zone-swatch" style="--sw: var(--z-culture)"></span>
+                <span>文教公設</span>
+              </button>
+              <button class="zone-chip" type="button" data-zone="green">
+                <span class="zone-swatch" style="--sw: var(--z-green)"></span>
+                <span>公園綠網</span>
+              </button>
+            </div>
+
             <div class="mv-progress" id="mvProgress">
               <div class="mv-progress-inner">
                 <span class="mv-spinner"></span>
-                <span id="mvProgressText">載入 Sasaki 3D 基地模型中…</span>
+                <span id="mvProgressText">載入基地三維模型中…</span>
               </div>
             </div>
           </div>
-          <button class="btn-reset-cam" id="btnResetCam" type="button" title="重設視角">重設視角</button>
+
+          <!-- Contextual Architectural Legend (floats bottom-left on desktop, static below canvas on mobile) -->
+          <aside class="hud-legend" id="hudLegend" aria-live="polite">
+            <div class="hud-legend-head">
+              <h3 class="hud-legend-title" id="hudLegendTitle">實景白模導覽</h3>
+              <button class="hud-legend-toggle" id="btnLegendToggle" type="button" aria-expanded="true" aria-label="收合或展開說明">收合</button>
+            </div>
+            <div class="hud-legend-body" id="hudLegendBody">
+              <p class="hud-legend-desc" id="hudLegendDesc">點擊模型上的圓形測點檢視各街廓實景渲染圖，或切換上方「機能分區」、「立體步行」檢視都市空間結構。</p>
+              <div class="hud-legend-grid" id="hudLegendGrid" hidden></div>
+            </div>
+          </aside>
         </div>
 
-        <!-- 30° Sasaki Isometric Image View -->
+        <!-- 30° Isometric Image View -->
         <div class="stage-panel" id="panelIso" role="tabpanel" aria-labelledby="tabIso" hidden>
           <div class="iso-canvas" id="isoCanvas">
-            <img id="isoImage" src="" alt="南臺南站副都心 Sasaki 30° 等角構想圖" draggable="false" />
+            <img id="isoImage" src="" alt="南臺南站副都心 30° 等角構想圖" draggable="false" />
             <div class="iso-hotspots" id="isoHotspots"></div>
           </div>
           <p class="iso-caption" id="isoCaption"></p>
         </div>
       </div>
 
-      <!-- Quick-Jump Horizontal District Strip (Mobile-friendly) -->
-      <div class="container">
-        <div class="district-strip" id="districtStrip" aria-label="特色街廓快速選單"></div>
+      <!-- Quick-Jump Horizontal District Strip -->
+      <div class="container container-wide">
+        <div class="district-section">
+          <div class="district-head">
+            <span class="district-label">街廓實景渲染圖</span>
+            <span class="district-sub">點擊快速飛鏡並開啟圖集</span>
+          </div>
+          <div class="district-strip" id="districtStrip" aria-label="特色街廓快速選單"></div>
+        </div>
       </div>
     </section>
 
     <!-- 4. Editorial Archive Links -->
     <section class="archive" aria-label="完整雲端檔案">
-      <div class="container archive-row">
+      <div class="container container-wide archive-row">
         <a class="archive-link" id="linkRenders" target="_blank" rel="noopener noreferrer">
           <div>
             <strong id="linkRendersLabel">高畫質渲染圖與模型素材雲端</strong>
@@ -167,7 +242,7 @@
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
+    <div class="container container-wide footer-inner">
       <p class="footer-brand" id="footerBrand"></p>
       <p class="footer-sub" id="footerSub"></p>
     </div>
@@ -200,6 +275,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=38"></script>
+  <script type="module" src="app.js?v=40"></script>
 </body>
 </html>
