@@ -1041,8 +1041,10 @@ function initThreeViewer(d, onFallbackIso) {
 
         if (matName === "Mat_Parks_OrigPastel") {
           if (!parksGreenMat && obj.material) parksGreenMat = obj.material;
-          const pNodeName = obj.name || (obj.parent && obj.parent.name) || "";
-          if (pNodeName === "Wenjiao1_CampusLawn") {
+          const isWenjiaoLawn =
+            (obj.name && obj.name.startsWith("Wenjiao1_CampusLawn")) ||
+            (obj.parent && obj.parent.name && obj.parent.name.startsWith("Wenjiao1_CampusLawn"));
+          if (isWenjiaoLawn) {
             wenjiaoLawnMeshes.push(obj);
           }
           obj.castShadow = false;
@@ -1207,7 +1209,7 @@ function initThreeViewer(d, onFallbackIso) {
           westCommercialMeshes.forEach((m) => {
             tmpBox.setFromObject(m);
             if (tmpBox.max.y > 1.2 && tmpBox.intersectsBox(lawnBox)) {
-              wenjiaoBuildingBoxes.push(tmpBox.clone().expandByScalar(7.5));
+              wenjiaoBuildingBoxes.push(tmpBox.clone().expandByScalar(6.0));
             }
           });
 
@@ -1223,12 +1225,10 @@ function initThreeViewer(d, onFallbackIso) {
           };
 
           let wenjiaoAdded = 0;
-          const targetTrees = 52;
-          let attempts = 0;
 
           const tryPlaceWenjiaoTree = (x, z, minSpacing) => {
-            if (x < lawnBox.min.x + 6 || x > lawnBox.max.x - 6) return false;
-            if (z < lawnBox.min.z + 6 || z > lawnBox.max.z - 6) return false;
+            if (x < lawnBox.min.x + 4 || x > lawnBox.max.x - 4) return false;
+            if (z < lawnBox.min.z + 4 || z > lawnBox.max.z - 4) return false;
             const blocked = wenjiaoBuildingBoxes.some(
               (b) => x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z
             );
@@ -1245,8 +1245,8 @@ function initThreeViewer(d, onFallbackIso) {
 
             const template = treeBillboards[(wenjiaoAdded * 11 + 3) % origTreeCount];
             const clone = template.mesh.clone();
-            clone.position.set(x, hits[0].point.y, z);
-            const s = 0.84 + rand() * 0.38;
+            clone.position.set(x, Math.max(0.14, hits[0].point.y), z);
+            const s = 0.78 + rand() * 0.5;
             clone.scale.set(s, s, s);
             clone.castShadow = false;
             clone.receiveShadow = false;
@@ -1258,18 +1258,38 @@ function initThreeViewer(d, onFallbackIso) {
             return true;
           };
 
-          while (wenjiaoAdded < targetTrees && attempts < 700) {
+          // Pass 1: Perimeter park avenue belt around the L-shaped Wenjiao 1 lawn
+          for (let z = -228; z <= -28; z += 17) {
+            tryPlaceWenjiaoTree(30 + rand() * 14, z + (rand() - 0.5) * 6, 14);
+            tryPlaceWenjiaoTree(46 + rand() * 10, z + 8 + (rand() - 0.5) * 6, 14);
+          }
+          for (let x = 232; x <= 496; x += 18) {
+            tryPlaceWenjiaoTree(x + (rand() - 0.5) * 6, -268 + rand() * 16, 14);
+            tryPlaceWenjiaoTree(x + 9 + (rand() - 0.5) * 6, -252 + rand() * 12, 14);
+          }
+          for (let z = -260; z <= -96; z += 18) {
+            tryPlaceWenjiaoTree(480 + rand() * 24, z + (rand() - 0.5) * 6, 14);
+          }
+          for (let x = 236; x <= 438; x += 18) {
+            tryPlaceWenjiaoTree(x + (rand() - 0.5) * 6, 68 + rand() * 22, 14);
+          }
+
+          // Pass 2: Lush organic campus woodland groves (clusters of 3-6 trees)
+          const targetTrees = 155;
+          let attempts = 0;
+          while (wenjiaoAdded < targetTrees && attempts < 2400) {
             attempts++;
-            const cx = lawnBox.min.x + 10 + rand() * (lawnBox.max.x - lawnBox.min.x - 20);
-            const cz = lawnBox.min.z + 10 + rand() * (lawnBox.max.z - lawnBox.min.z - 20);
-            if (!tryPlaceWenjiaoTree(cx, cz, 18)) continue;
-            const clusterSize = 1 + Math.floor(rand() * 3);
+            const cx = lawnBox.min.x + 8 + rand() * (lawnBox.max.x - lawnBox.min.x - 16);
+            const cz = lawnBox.min.z + 8 + rand() * (lawnBox.max.z - lawnBox.min.z - 16);
+            if (!tryPlaceWenjiaoTree(cx, cz, 12.5)) continue;
+            const clusterSize = 2 + Math.floor(rand() * 4);
             for (let k = 0; k < clusterSize && wenjiaoAdded < targetTrees; k++) {
               const ang = rand() * Math.PI * 2;
-              const dist = 13 + rand() * 18;
-              tryPlaceWenjiaoTree(cx + Math.cos(ang) * dist, cz + Math.sin(ang) * dist, 12.5);
+              const dist = 10.5 + rand() * 14;
+              tryPlaceWenjiaoTree(cx + Math.cos(ang) * dist, cz + Math.sin(ang) * dist, 10.5);
             }
           }
+          window.__wenjiaoTreesAdded = wenjiaoAdded;
         }
       }
 
