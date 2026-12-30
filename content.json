@@ -31,13 +31,13 @@
   "isometric": {
     "baseImage": "media/sasaki_iso_base.jpg",
     "analysisImage": "media/sasaki_iso_analysis.jpg",
-    "caption": "Sasaki 30° 等角概念底圖與二層公共空間分析圖層"
+    "caption": "30° 等角空間構想圖與二層立體公共系統分析"
   },
   "resources": {
     "rendersFolderUrl": "https://drive.google.com/drive/folders/1oXGvLNZqOuQe2zslzi9je1utTUquHGtw",
     "rendersFolderLabel": "高畫質渲染圖與模型素材雲端",
     "videoFolderUrl": "https://drive.google.com/drive/folders/1uldMRIrpPL06R6lWUx2C7jXvP50zZXq7",
-    "videoFolderLabel": "1080p_Final 定案影片雲端"
+    "videoFolderLabel": "完整 1080p 形象影片雲端"
   },
   "hotspots": [
     {
@@ -152,7 +152,7 @@
     {
       "id": "wenjiao",
       "code": "05",
-      "label": "休閒",
+      "label": "文教一",
       "fullTitle": "文教一・閱讀庭園與公園草坡",
       "zoneTag": "文教運動軸帶",
       "summary": "以溫潤木格柵立面與抬升綠化草坡融入既有都市紋理，二層天橋直通圖書館閱讀庭園與體育場館運動露臺，打造全齡共享的開放學習地景。",

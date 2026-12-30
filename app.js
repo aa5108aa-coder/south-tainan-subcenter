@@ -11,7 +11,7 @@ const CAMERA_ICON =
 const ZONE_META = {
   all: {
     title: "全區機能分區總覽",
-    desc: "依基地三維量體與地盤劃分六大空間機能。點選下方色塊或圖例可單獨聚焦特定機能，亦可切換右上「平面」檢視都市配置圖。",
+    desc: "依基地三維量體與地盤劃分六大空間機能。點選色塊或直接點擊 3D 建物檢視機能，亦可切換「平面」檢視配置。",
     viewTarget: "-20m 14m -155m",
     viewOrbit: "-38deg 52deg 1480m",
   },
@@ -330,7 +330,85 @@ function makePaletteMaterial(hex, opts = {}) {
   return mat;
 }
 
-function initThreeViewer(d, onFallbackIso) {
+const ZONE_LABELS = {
+  commercial: { label: "商業消費", color: "#CFA097" },
+  residential: { label: "住宅生活", color: "#CFC2A3" },
+  transit: { label: "雙鐵交通", color: "#8EAEC2" },
+  culture: { label: "文教公設", color: "#ABA2BF" },
+  green: { label: "公園綠網", color: "#96B78D" },
+  skybridge: { label: "立體步行", color: "#7BC0D1" },
+};
+
+function getSemanticNodeName(obj) {
+  const selfName = obj && obj.name ? obj.name : "";
+  const parentName = obj && obj.parent && obj.parent.name ? obj.parent.name : "";
+  if (
+    parentName &&
+    !/^(Scene|RootNode|node_)/i.test(parentName) &&
+    (!selfName || /^(mesh|node|primitive)/i.test(selfName) || /^.+\_\d+$/.test(selfName) || selfName.startsWith(parentName))
+  ) {
+    return parentName;
+  }
+  return selfName || parentName;
+}
+
+function describePick(obj, cls) {
+  if (!cls || !ZONE_LABELS[cls.zone]) return null;
+  const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+  const matName = mat && mat.name ? mat.name : "";
+  const nodeName = getSemanticNodeName(obj);
+  const zl = ZONE_LABELS[cls.zone];
+  const tierLabel = cls.tier === 3 ? "L3｜二層立體步行網" : cls.tier === 2 ? "L2｜基地建築量體" : "L1｜地面綠網與路網";
+  let partName = zl.label;
+
+  if (cls.zone === "commercial") {
+    if (/^B3[NS]_/.test(nodeName)) partName = "B3 商務複合街廓";
+    else if (/^B2[NS]_/.test(nodeName)) partName = "B2 商業中庭街廓";
+    else if (/^B4_/.test(nodeName)) partName = "B4 商業生活街廓";
+    else if (/^07_B6/.test(nodeName)) partName = "B6 南側商業街廓";
+    else if (matName === "Mat_03_Massing_Costco (1)") partName = "大型商業賣場";
+    else if (/^TaiSugar_/.test(nodeName)) partName = "台糖歷史建築街區";
+    else if (matName === "Mat_01_East3_Podium_1F (1)") partName = "商業裙樓基座（1F）";
+    else partName = "商業消費街廓";
+  } else if (cls.zone === "residential") {
+    partName = "鄰里住宅街廓";
+  } else if (cls.zone === "transit") {
+    if (/^05_B5/.test(nodeName) || matName === "Mat_03_Massing_Station_White") partName = "臺鐵南臺南站折板站體";
+    else if (/^MRT_/.test(nodeName) || matName.startsWith("Mat_07_MRT_") || matName.startsWith("Mat_08_Scale_MRT_")) partName = "捷運紅線高架與轉乘站體";
+    else if (matName === "Mat_Road_WhisperGrey") partName = "地面車行路網";
+    else partName = "雙鐵轉乘專用區";
+  } else if (cls.zone === "culture") {
+    if (/^W1_/.test(nodeName)) partName = "文教一｜綜合圖書館";
+    else if (/^W2_/.test(nodeName)) partName = "文教一｜藝文展演館";
+    else if (/^W3_/.test(nodeName)) partName = "文教一｜公園公共涼亭";
+    else if (/^W4_/.test(nodeName)) partName = "文教一｜運動休閒場館";
+    else partName = "文教一公共場域";
+  } else if (cls.zone === "skybridge") {
+    if (/^(Bridge_|GH_)/.test(nodeName)) partName = "跨街人行天橋";
+    else if (matName === "Mat_01_East3_Deck_2F (1)") partName = "東側二層人工地盤";
+    else if (/^(Wenjiao1_Platform|Wenjiao1_Rail)/.test(nodeName)) partName = "文教一二層景觀平台";
+    else if (/^(B1_GrandArchCanopy|B1_Pergola|B1_Canopy_)/.test(nodeName)) partName = "B1 站前弧形大天棚";
+    else if (matName.startsWith("Mat_02_Stairs_")) partName = "立體串聯大階梯";
+    else partName = "二層立體步行系統";
+  } else if (cls.zone === "green") {
+    if (nodeName.startsWith("Wenjiao1_CampusLawn")) partName = "文教一校園大草坪";
+    else if (matName === "Mat_05_Landscape_RoofLawn") partName = "建築屋頂綠化花園";
+    else if (matName === "Mat_05_Landscape_PodiumLawn") partName = "二層平台立體花園";
+    else if (matName === "Mat_08_Ground_ParkPaths") partName = "公園與綠園道步道";
+    else partName = "鐵道綠園道與公園";
+  }
+
+  return {
+    zone: cls.zone,
+    zoneLabel: zl.label,
+    color: zl.color,
+    partName,
+    tier: cls.tier || 1,
+    tierLabel,
+  };
+}
+
+function initThreeViewer(d, onFallbackIso, pickCallbacks = {}) {
   const container = $("sasakiViewer");
   const canvas = $("threeCanvas");
   const hotspotLayer = $("threeHotspots");
@@ -414,7 +492,13 @@ function initThreeViewer(d, onFallbackIso) {
   const treeBillboards = [];
   const hotspotItems = [];
   const classifiedMeshes = [];
+  const pickableMeshes = [];
   const projVec = new THREE.Vector3();
+  const raycasterPick = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  let activePick = null;
+  let pointerDownInfo = null;
+  let lastHoverCheck = 0;
 
   // Two-tier soft Sasaki watercolor / chalk palette (all-zones wash & gentle single-zone focus)
   const palette = {
@@ -740,7 +824,7 @@ function initThreeViewer(d, onFallbackIso) {
   function classifyMesh(obj, isTree, isWestGreenGround, isTaiSugarOpenGround) {
     const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const matName = mat && mat.name ? mat.name : "";
-    const nodeName = obj.name || (obj.parent && obj.parent.name) || "";
+    const nodeName = getSemanticNodeName(obj);
     const col = mat && mat.color ? mat.color : null;
 
     if (isTree) return { zone: "green", role: "tree", tier: 1 };
@@ -1471,6 +1555,11 @@ function initThreeViewer(d, onFallbackIso) {
         const cls = classifyMesh(obj, isTree, isWestGreenGround, isTaiSugarOpenGround);
         const tier = cls.tier || 1;
         const liftY = tier === 3 ? TIER3_LIFT : tier === 2 ? TIER2_LIFT : 0;
+        const pickMeta = cls.role !== "context" && cls.role !== "tree" ? describePick(obj, cls) : null;
+        if (pickMeta) {
+          obj.userData._pickMeta = pickMeta;
+          pickableMeshes.push(obj);
+        }
         classifiedMeshes.push({
           mesh: obj,
           zone: cls.zone,
@@ -1502,9 +1591,70 @@ function initThreeViewer(d, onFallbackIso) {
       window.__modelReady = true;
       modelReady = true;
 
+      // Wire clean click-vs-drag raycasting onto site meshes
+      const updatePointerNdc = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return false;
+        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        return true;
+      };
+
+      const findPickedHit = (e) => {
+        if (!modelReady || !pickableMeshes.length || !updatePointerNdc(e)) return null;
+        raycasterPick.setFromCamera(pointerNdc, camera);
+        const hits = raycasterPick.intersectObjects(pickableMeshes, false);
+        for (let i = 0; i < hits.length; i++) {
+          const hit = hits[i];
+          if (hit.object.visible && hit.object.userData && hit.object.userData._pickMeta) {
+            return hit;
+          }
+        }
+        return null;
+      };
+
+      canvas.addEventListener("pointerdown", (e) => {
+        pointerDownInfo = { x: e.clientX, y: e.clientY, time: performance.now(), button: e.button };
+      });
+
+      canvas.addEventListener("pointerup", (e) => {
+        if (!pointerDownInfo) return;
+        const dx = e.clientX - pointerDownInfo.x;
+        const dy = e.clientY - pointerDownInfo.y;
+        const dt = performance.now() - pointerDownInfo.time;
+        const btn = pointerDownInfo.button;
+        pointerDownInfo = null;
+        if (btn !== 0 || Math.hypot(dx, dy) >= 6 || dt >= 450) return;
+
+        const hit = findPickedHit(e);
+        if (!hit) {
+          activePick = null;
+          if (pickCallbacks.onPickEmpty) pickCallbacks.onPickEmpty();
+          return;
+        }
+        const meta = hit.object.userData._pickMeta;
+        const tierLift = meta.tier === 3 ? TIER3_LIFT : meta.tier === 2 ? TIER2_LIFT : 0;
+        activePick = {
+          meta,
+          basePoint: new THREE.Vector3(hit.point.x, hit.point.y - tierLift * explodeCurrent, hit.point.z),
+          tierLift,
+        };
+        if (pickCallbacks.onPickMesh) pickCallbacks.onPickMesh(meta, hit.point.clone());
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (pointerDownInfo) return;
+        const now = performance.now();
+        if (now - lastHoverCheck < 90) return;
+        lastHoverCheck = now;
+        const hit = findPickedHit(e);
+        canvas.style.cursor = hit ? "pointer" : "grab";
+      });
+
       // Apply any pending mode & explosion state requested via UI or URL params
       updateExplodeGeometry();
       applyVisualMode(currentAnalysis, currentZone);
+      if (pickCallbacks.onReady) pickCallbacks.onReady();
 
       if (prog) {
         prog.style.opacity = "0";
@@ -1605,6 +1755,24 @@ function initThreeViewer(d, onFallbackIso) {
         el.style.top = `${ly.toFixed(1)}px`;
       }
     }
+
+    // Project active 3D building inspection tooltip
+    if (w > 0 && h > 0 && activePick && pickCallbacks.tooltipEl && !pickCallbacks.tooltipEl.hidden) {
+      projVec.set(
+        activePick.basePoint.x,
+        activePick.basePoint.y + activePick.tierLift * explodeCurrent + 4,
+        activePick.basePoint.z
+      ).project(camera);
+      if (projVec.z < -1 || projVec.z > 1) {
+        pickCallbacks.tooltipEl.style.opacity = "0";
+      } else {
+        const px = Math.min(w - 134, Math.max(134, (projVec.x * 0.5 + 0.5) * w));
+        const py = Math.min(h - 72, Math.max(118, (-projVec.y * 0.5 + 0.5) * h));
+        pickCallbacks.tooltipEl.style.opacity = "1";
+        pickCallbacks.tooltipEl.style.left = `${px.toFixed(1)}px`;
+        pickCallbacks.tooltipEl.style.top = `${py.toFixed(1)}px`;
+      }
+    }
   }
   rafId = requestAnimationFrame(animate);
 
@@ -1641,6 +1809,32 @@ function initThreeViewer(d, onFallbackIso) {
     },
     setAnalysis(mode, zone = "all") {
       applyVisualMode(mode, zone);
+    },
+    clearPick() {
+      activePick = null;
+    },
+    inspectSample(key) {
+      const targetMesh = pickableMeshes.find((m) => {
+        const nm = getSemanticNodeName(m);
+        const pm = m.userData._pickMeta;
+        if (!pm) return false;
+        if (key === "station") return /^05_B5/.test(nm) || pm.partName === "臺鐵南臺南站折板站體";
+        if (key === "b3") return /^B3[NS]_/.test(nm) || pm.partName === "B3 商務複合街廓";
+        if (key === "w1") return /^W1_/.test(nm) || pm.partName === "文教一｜綜合圖書館";
+        return false;
+      });
+      if (!targetMesh) return;
+      const bb = new THREE.Box3().setFromObject(targetMesh);
+      const center = bb.getCenter(new THREE.Vector3());
+      center.y = bb.max.y;
+      const meta = targetMesh.userData._pickMeta;
+      const tierLift = meta.tier === 3 ? TIER3_LIFT : meta.tier === 2 ? TIER2_LIFT : 0;
+      activePick = {
+        meta,
+        basePoint: new THREE.Vector3(center.x, center.y - tierLift * explodeCurrent, center.z),
+        tierLift,
+      };
+      if (pickCallbacks.onPickMesh) pickCallbacks.onPickMesh(meta, center);
     },
     setPinsVisible(visible) {
       hotspotLayer.classList.toggle("is-hidden", !visible);
@@ -1682,6 +1876,50 @@ function setupExplorer(d) {
   const hudLegendDesc = $("hudLegendDesc");
   const hudLegendGrid = $("hudLegendGrid");
   const btnLegendToggle = $("btnLegendToggle");
+  const pickTooltip = $("pickTooltip");
+
+  const hidePickTooltip = () => {
+    if (pickTooltip) pickTooltip.hidden = true;
+    if (viewerApi && viewerApi.clearPick) viewerApi.clearPick();
+  };
+
+  const showPickTooltip = (meta) => {
+    if (!pickTooltip || !meta) return;
+    const isSky = meta.zone === "skybridge";
+    const badgeLabel = analysisMode === "skybridge" ? meta.tierLabel : meta.zoneLabel;
+    const badgeColor =
+      analysisMode === "skybridge"
+        ? meta.tier === 3 ? "#7BC0D1" : meta.tier === 2 ? "#C8C6BE" : "#96B78D"
+        : meta.color;
+
+    let actionHtml = "";
+    if (analysisMode === "tour") {
+      actionHtml = `<button class="pick-action" type="button" id="pickActionBtn">${isSky ? "檢視爆炸圖" : "檢視此分區"}</button>`;
+    } else if (analysisMode === "zoning" && isSky) {
+      actionHtml = `<button class="pick-action" type="button" id="pickActionBtn">切換爆炸圖</button>`;
+    }
+
+    pickTooltip.innerHTML =
+      `<div class="pick-head">` +
+        `<span class="pick-badge"><span class="pick-swatch" style="--sw:${badgeColor}"></span><span>${badgeLabel}</span></span>` +
+        `<button class="pick-close" type="button" id="pickCloseBtn" aria-label="關閉建築說明">×</button>` +
+      `</div>` +
+      `<p class="pick-title">${meta.partName}</p>` +
+      actionHtml;
+    pickTooltip.hidden = false;
+
+    const closeBtn = $("pickCloseBtn");
+    if (closeBtn) closeBtn.addEventListener("click", (e) => { e.stopPropagation(); hidePickTooltip(); });
+    const actBtn = $("pickActionBtn");
+    if (actBtn) {
+      actBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hidePickTooltip();
+        if (isSky) setAnalysis("skybridge");
+        else setAnalysis("zoning", { zone: meta.zone });
+      });
+    }
+  };
 
   let analysisMode = "tour";
   let activeZone = "all";
@@ -1775,6 +2013,7 @@ function setupExplorer(d) {
   };
 
   const setAnalysis = (mode, opts = {}) => {
+    hidePickTooltip();
     analysisMode = mode;
     modeTabs.forEach((t) => {
       const active = t.dataset.analysis === mode;
@@ -1850,16 +2089,42 @@ function setupExplorer(d) {
       : "點擊圖面上圓形標記，展開各特色街廓渲染照片";
     if (is3d && viewerApi) {
       requestAnimationFrame(() => viewerApi.resize());
+    } else {
+      hidePickTooltip();
     }
   };
 
   tab3d.addEventListener("click", () => switchMode("3d"));
   tabIso.addEventListener("click", () => switchMode("iso"));
 
-  viewerApi = initThreeViewer(d, () => {
-    switchMode("iso");
-    $("explorerHint").textContent = "3D 模型載入異常，已自動切換為 30° 等角構想圖模式";
-  });
+  const qInspect = urlParams.get("inspect");
+  viewerApi = initThreeViewer(
+    d,
+    () => {
+      switchMode("iso");
+      $("explorerHint").textContent = "3D 模型載入異常，已自動切換為 30° 等角構想圖模式";
+    },
+    {
+      tooltipEl: pickTooltip,
+      onPickMesh(meta) {
+        if (analysisMode === "zoning" && ZONE_META[meta.zone]) {
+          setZone(meta.zone, { skipCamera: true });
+        }
+        showPickTooltip(meta);
+      },
+      onPickEmpty() {
+        hidePickTooltip();
+        if (analysisMode === "zoning" && activeZone !== "all") {
+          setZone("all", { skipCamera: true });
+        }
+      },
+      onReady() {
+        if (qInspect && viewerApi && viewerApi.inspectSample) {
+          viewerApi.inspectSample(qInspect);
+        }
+      },
+    }
+  );
 
   // Wire HUD controls
   modeTabs.forEach((tab) => {
@@ -1901,6 +2166,7 @@ function setupExplorer(d) {
   });
 
   btnResetCam.addEventListener("click", () => {
+    hidePickTooltip();
     cameraView = "iso";
     updateViewButtons();
     if (viewerApi) viewerApi.resetCamera();

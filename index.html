@@ -6,6 +6,7 @@
   <title>南臺南站副都心｜城南新序・聚合心城</title>
   <meta name="description" content="國立成功大學都市計劃學系第六組（115學年度）南臺南站副都心空間構想 3D 互動與影片展示。" />
   <meta name="theme-color" content="#142E3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23142E3E'/%3E%3Cpolygon points='12,38 32,18 52,38 40,38 32,30 24,38' fill='%23F6F4EF'/%3E%3Crect x='14' y='44' width='36' height='4' rx='2' fill='%238CA391'/%3E%3C/svg%3E" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="南臺南站副都心｜城南新序・聚合心城" />
   <meta property="og:description" content="國立成功大學都市計劃學系第六組（115 學年度）南臺南站副都心 3D 互動模型與空間構想展示。" />
@@ -14,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=44" />
+  <link rel="stylesheet" href="style.css?v=45" />
   <script type="importmap">
   {
     "imports": {
@@ -132,6 +133,7 @@
             <canvas id="threeCanvas"></canvas>
             <div class="three-hotspots" id="threeHotspots"></div>
             <div class="explode-labels" id="explodeLabels" aria-hidden="true"></div>
+            <div class="pick-tooltip" id="pickTooltip" hidden role="status" aria-live="polite"></div>
 
             <!-- Top Frosted HUD Controls -->
             <div class="hud-top">
@@ -295,6 +297,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=44"></script>
+  <script type="module" src="app.js?v=45"></script>
 </body>
 </html>
