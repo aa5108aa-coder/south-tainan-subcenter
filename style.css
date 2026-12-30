@@ -14,13 +14,13 @@
   --glass-bg: rgba(248, 247, 243, 0.86);
   --glass-border: rgba(20, 46, 62, 0.13);
 
-  /* Low-saturation architectural zoning palette */
-  --z-commercial: #C9785D;
-  --z-residential: #D7A652;
-  --z-transit: #3D7699;
-  --z-culture: #7B6D9A;
-  --z-green: #5D8F68;
-  --z-skybridge: #2B8A8E;
+  /* Soft Sasaki architectural watercolor / clay zoning palette */
+  --z-commercial: #CFA097;
+  --z-residential: #CFC2A3;
+  --z-transit: #8EAEC2;
+  --z-culture: #ABA2BF;
+  --z-green: #96B78D;
+  --z-skybridge: #7BC0D1;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -602,6 +602,152 @@ a:focus-visible {
     var(--z-transit) 50% 75%,
     var(--z-green) 75% 100%
   );
+}
+
+/* Exploded Axonometric Diagram Dock (shown in Skybridge mode) */
+.explode-dock {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xs);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 12px rgba(13, 32, 44, 0.07);
+}
+
+.explode-btn {
+  flex: 0 0 auto;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: 7px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.explode-btn:hover {
+  color: var(--navy);
+  background: rgba(20, 46, 62, 0.06);
+}
+
+.explode-btn.is-active {
+  background: var(--navy);
+  color: var(--paper-pure);
+}
+
+.explode-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--rule);
+  flex-shrink: 0;
+}
+
+.explode-slider-wrap {
+  flex: 1 1 auto;
+  min-width: 96px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.explode-slider {
+  flex: 1 1 auto;
+  min-width: 72px;
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(20, 46, 62, 0.16);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.explode-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 2px solid var(--paper-pure);
+  box-shadow: 0 1px 4px rgba(13, 32, 44, 0.25);
+  cursor: pointer;
+}
+
+.explode-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 2px solid var(--paper-pure);
+  box-shadow: 0 1px 4px rgba(13, 32, 44, 0.25);
+  cursor: pointer;
+}
+
+.explode-pct {
+  flex: 0 0 38px;
+  text-align: right;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Projected 3-tier architectural labels for exploded diagram */
+.explode-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.explode-tier-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-12px, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: rgba(250, 249, 246, 0.9);
+  border: 1px solid rgba(20, 46, 62, 0.14);
+  color: var(--navy);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(13, 32, 44, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 0.16s linear;
+}
+
+.explode-tier-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--tier-color, var(--z-skybridge));
+  flex-shrink: 0;
 }
 
 /* Contextual Architectural Legend (static below canvas on mobile, floating bottom-left on desktop) */
@@ -1299,6 +1445,21 @@ a:focus-visible {
     padding: 4px;
   }
 
+  .explode-dock {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+    width: auto;
+    min-width: 390px;
+    max-width: calc(100% - 310px);
+    padding: 5px 10px;
+  }
+
+  .explode-btn {
+    font-size: 0.8rem;
+    padding: 8px 12px;
+  }
+
   .zone-chip {
     font-size: 0.8rem;
     padding: 8px 12px;
@@ -1351,6 +1512,14 @@ a:focus-visible {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
+    max-width: none;
+  }
+
+  .explode-dock {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    min-width: 440px;
     max-width: none;
   }
 }

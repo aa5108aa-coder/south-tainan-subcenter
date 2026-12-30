@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=40" />
+  <link rel="stylesheet" href="style.css?v=42" />
   <script type="importmap">
   {
     "imports": {
@@ -131,6 +131,7 @@
           >
             <canvas id="threeCanvas"></canvas>
             <div class="three-hotspots" id="threeHotspots"></div>
+            <div class="explode-labels" id="explodeLabels" aria-hidden="true"></div>
 
             <!-- Top Frosted HUD Controls -->
             <div class="hud-top">
@@ -175,6 +176,25 @@
                 <span class="zone-swatch" style="--sw: var(--z-green)"></span>
                 <span>公園綠網</span>
               </button>
+            </div>
+
+            <!-- Bottom-Center Floating Exploded Diagram Controls (shown in Skybridge mode) -->
+            <div class="explode-dock" id="explodeDock" role="group" aria-label="立體步行分層爆炸控制" hidden>
+              <button class="explode-btn" id="btnExplodeCollapse" type="button">組合原位</button>
+              <button class="explode-btn is-active" id="btnExplodeExpand" type="button">分層爆炸</button>
+              <span class="explode-sep" aria-hidden="true"></span>
+              <label class="explode-slider-wrap" for="explodeSlider">
+                <input
+                  id="explodeSlider"
+                  class="explode-slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="100"
+                  aria-label="分層爆炸高度比例"
+                />
+                <span class="explode-pct" id="explodePct">100%</span>
+              </label>
             </div>
 
             <div class="mv-progress" id="mvProgress">
@@ -275,6 +295,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=40"></script>
+  <script type="module" src="app.js?v=42"></script>
 </body>
 </html>

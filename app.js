@@ -48,12 +48,12 @@ const ZONE_META = {
 };
 
 const LEGEND_SWATCHES = [
-  { key: "commercial", label: "商業消費", color: "#C9785D" },
-  { key: "residential", label: "住宅生活", color: "#D7A652" },
-  { key: "transit", label: "雙鐵交通", color: "#3D7699" },
-  { key: "culture", label: "文教公設", color: "#7B6D9A" },
-  { key: "green", label: "公園綠網", color: "#5D8F68" },
-  { key: "skybridge", label: "立體步行", color: "#2B8A8E" },
+  { key: "commercial", label: "商業消費", color: "#CFA097" },
+  { key: "residential", label: "住宅生活", color: "#CFC2A3" },
+  { key: "transit", label: "雙鐵交通", color: "#8EAEC2" },
+  { key: "culture", label: "文教公設", color: "#ABA2BF" },
+  { key: "green", label: "公園綠網", color: "#96B78D" },
+  { key: "skybridge", label: "立體步行", color: "#7BC0D1" },
 ];
 
 const PLAN_VIEW = {
@@ -62,9 +62,35 @@ const PLAN_VIEW = {
 };
 
 const SKYBRIDGE_VIEW = {
+  target: "-20m 96m -135m",
+  orbit: "-44deg 64deg 1860m",
+};
+
+const SKYBRIDGE_ASSEMBLED_VIEW = {
   target: "-25m 14m -135m",
   orbit: "-46deg 46deg 1120m",
 };
+
+const TIER2_LIFT = 78;
+const TIER3_LIFT = 196;
+
+const EXPLODE_ANCHORS = [
+  [-155, -20],   // Station Portal
+  [-105, -135],  // B3 East Podium
+  [-105, -250],  // B2 East Podium
+  [-185, 95],    // Curved South Bridge
+  [145, -185],   // Wenjiao 1 Platform
+  [-275, -110],  // B1 Canopy
+  [-320, -390],  // Datum corner NW
+  [250, -390],   // Datum corner NE
+  [250, 145],    // Datum corner SE
+  [-320, 145],   // Datum corner SW
+];
+
+const DATUM_MIN_X = -320;
+const DATUM_MAX_X = 250;
+const DATUM_MIN_Z = -390;
+const DATUM_MAX_Z = 145;
 
 let appData = null;
 let activeSpot = null;
@@ -308,6 +334,7 @@ function initThreeViewer(d, onFallbackIso) {
   const container = $("sasakiViewer");
   const canvas = $("threeCanvas");
   const hotspotLayer = $("threeHotspots");
+  const explodeLabelsLayer = $("explodeLabels");
   const prog = $("mvProgress");
   const progText = $("mvProgressText");
 
@@ -389,118 +416,237 @@ function initThreeViewer(d, onFallbackIso) {
   const classifiedMeshes = [];
   const projVec = new THREE.Vector3();
 
-  // Pre-allocated architectural diagram materials (zero per-mesh mutation, matching polygonOffset)
+  // Two-tier soft Sasaki watercolor / chalk palette (all-zones wash & gentle single-zone focus)
   const palette = {
-    commercial: {
-      building: makePaletteMaterial(0xc9785d, { roughness: 0.78 }),
-      detail: makePaletteMaterial(0xaa6047, { roughness: 0.82 }),
-      ground: makePaletteMaterial(0xeed7ce, { roughness: 0.92, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+    all: {
+      commercial: {
+        building: makePaletteMaterial(0xeed8d3, { roughness: 0.86 }),
+        detail: makePaletteMaterial(0xdfc4be, { roughness: 0.88 }),
+        ground: makePaletteMaterial(0xf4e5e1, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      },
+      residential: {
+        building: makePaletteMaterial(0xefe8d7, { roughness: 0.86 }),
+        detail: makePaletteMaterial(0xdfd6c0, { roughness: 0.88 }),
+        ground: makePaletteMaterial(0xf5f1e6, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      },
+      transit: {
+        building: makePaletteMaterial(0xcddde8, { roughness: 0.82 }),
+        accent: makePaletteMaterial(0xc9827e, { roughness: 0.78 }),
+        detail: makePaletteMaterial(0xb8cddc, { roughness: 0.86 }),
+        ground: makePaletteMaterial(0xe1ebf2, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+        road: makePaletteMaterial(0xe3e8ec, { roughness: 0.95, polygonOffset: true, offsetFactor: 4, offsetUnits: 4 }),
+      },
+      culture: {
+        building: makePaletteMaterial(0xdfdaeb, { roughness: 0.86 }),
+        detail: makePaletteMaterial(0xccc5dc, { roughness: 0.88 }),
+        ground: makePaletteMaterial(0xece9f4, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      },
+      green: {
+        building: makePaletteMaterial(0xb4ce9f, { roughness: 0.88 }),
+        ground: makePaletteMaterial(0xc6dbbc, { roughness: 0.94, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
+        path: makePaletteMaterial(0xede8db, { roughness: 0.94, polygonOffset: true, offsetFactor: -3, offsetUnits: -3 }),
+      },
+      skybridge: {
+        solid: makePaletteMaterial(0x93cfde, { roughness: 0.7 }),
+        rail: makePaletteMaterial(0xb5dfea, { roughness: 0.45, transparent: true, opacity: 0.82 }),
+      },
     },
-    residential: {
-      building: makePaletteMaterial(0xd7a652, { roughness: 0.78 }),
-      detail: makePaletteMaterial(0xb8893c, { roughness: 0.82 }),
-      ground: makePaletteMaterial(0xf3e5ca, { roughness: 0.92, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+    focus: {
+      commercial: {
+        building: makePaletteMaterial(0xe1bcb4, { roughness: 0.82 }),
+        detail: makePaletteMaterial(0xcfa39a, { roughness: 0.85 }),
+        ground: makePaletteMaterial(0xf0dcd7, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      },
+      residential: {
+        building: makePaletteMaterial(0xe3d5b5, { roughness: 0.82 }),
+        detail: makePaletteMaterial(0xd0c09b, { roughness: 0.85 }),
+        ground: makePaletteMaterial(0xf1eadb, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      },
+      transit: {
+        building: makePaletteMaterial(0xa8c6d9, { roughness: 0.78 }),
+        accent: makePaletteMaterial(0xc2726d, { roughness: 0.72 }),
+        detail: makePaletteMaterial(0x8fb1c7, { roughness: 0.82 }),
+        ground: makePaletteMaterial(0xd6e5ef, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+        road: makePaletteMaterial(0xcfdce4, { roughness: 0.95, polygonOffset: true, offsetFactor: 4, offsetUnits: 4 }),
+      },
+      culture: {
+        building: makePaletteMaterial(0xc5bcdb, { roughness: 0.82 }),
+        detail: makePaletteMaterial(0xafa4c9, { roughness: 0.85 }),
+        ground: makePaletteMaterial(0xe5e0f0, { roughness: 0.94, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      },
+      green: {
+        building: makePaletteMaterial(0x9bbf8d, { roughness: 0.86 }),
+        ground: makePaletteMaterial(0xb5d1a8, { roughness: 0.94, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
+        path: makePaletteMaterial(0xeae4d4, { roughness: 0.94, polygonOffset: true, offsetFactor: -3, offsetUnits: -3 }),
+      },
     },
-    transit: {
-      building: makePaletteMaterial(0x3d7699, { roughness: 0.74 }),
-      accent: makePaletteMaterial(0xb94b47, { roughness: 0.68 }),
-      detail: makePaletteMaterial(0x2f5f7c, { roughness: 0.80 }),
-      ground: makePaletteMaterial(0xd4e2ec, { roughness: 0.92, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
-      road: makePaletteMaterial(0x9fb2bf, { roughness: 0.94, polygonOffset: true, offsetFactor: 4, offsetUnits: 4 }),
-    },
-    culture: {
-      building: makePaletteMaterial(0x7b6d9a, { roughness: 0.78 }),
-      detail: makePaletteMaterial(0x61557c, { roughness: 0.82 }),
-      ground: makePaletteMaterial(0xe2dde9, { roughness: 0.92, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
-    },
-    green: {
-      building: makePaletteMaterial(0x5d8f68, { roughness: 0.84 }),
-      ground: makePaletteMaterial(0x7eae84, { roughness: 0.92, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
-      path: makePaletteMaterial(0xe6e0cf, { roughness: 0.92, polygonOffset: true, offsetFactor: -3, offsetUnits: -3 }),
-    },
-    skybridge: {
-      solid: makePaletteMaterial(0x2b8a8e, { roughness: 0.56, emissive: 0x0e3b3e, emissiveIntensity: 0.16 }),
-      xray: makePaletteMaterial(0x1f7f85, { roughness: 0.5, emissive: 0x0e4246, emissiveIntensity: 0.24 }),
-      rail: makePaletteMaterial(0x47aeb2, { roughness: 0.35, transparent: true, opacity: 0.88 }),
+    explode: {
+      deck: makePaletteMaterial(0x7ec6d8, { roughness: 0.62, emissive: 0x245561, emissiveIntensity: 0.12 }),
+      beamPier: makePaletteMaterial(0xd6e5ec, { roughness: 0.76 }),
+      rail: makePaletteMaterial(0xa7dce9, { roughness: 0.4, transparent: true, opacity: 0.78 }),
+      podiumGreen: makePaletteMaterial(0xa8cc9b, { roughness: 0.88, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
+      tier2Clay: makePaletteMaterial(0xf5f4f0, { roughness: 0.88 }),
+      tier2Band: makePaletteMaterial(0xe4e5e7, { roughness: 0.9 }),
+      tier2RoofGreen: makePaletteMaterial(0xc9dbbe, { roughness: 0.9, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
+      tier1Ground: makePaletteMaterial(0xefeee9, { roughness: 0.96, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      tier1Green: makePaletteMaterial(0xcfe0c6, { roughness: 0.95, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
+      tier1Road: makePaletteMaterial(0xe3e7eb, { roughness: 0.96, polygonOffset: true, offsetFactor: 4, offsetUnits: 4 }),
+      tier1Context: makePaletteMaterial(0xf4f4f1, { roughness: 0.96 }),
     },
     dim: {
-      building: makePaletteMaterial(0xebeae4, { roughness: 0.94 }),
-      vellum: makePaletteMaterial(0xecebe5, { roughness: 0.95, transparent: true, opacity: 0.26, depthWrite: true }),
-      context: makePaletteMaterial(0xefeee9, { roughness: 0.96 }),
-      ground: makePaletteMaterial(0xeae9e3, { roughness: 0.96, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
-      greenGround: makePaletteMaterial(0xdfe3db, { roughness: 0.96, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
-      road: makePaletteMaterial(0xdfe3e7, { roughness: 0.96, polygonOffset: true, offsetFactor: 4, offsetUnits: 4 }),
-      detail: makePaletteMaterial(0xe2e1db, { roughness: 0.94 }),
+      building: makePaletteMaterial(0xf5f4f1, { roughness: 0.94 }),
+      vellum: makePaletteMaterial(0xefece7, { roughness: 0.95, transparent: true, opacity: 0.34, depthWrite: true }),
+      context: makePaletteMaterial(0xf6f6f4, { roughness: 0.96 }),
+      ground: makePaletteMaterial(0xf2f1ec, { roughness: 0.96, polygonOffset: true, offsetFactor: 1, offsetUnits: 1, doubleSide: true }),
+      greenGround: makePaletteMaterial(0xe6eae3, { roughness: 0.96, polygonOffset: true, offsetFactor: -1, offsetUnits: -1, doubleSide: true }),
+      road: makePaletteMaterial(0xe7ebee, { roughness: 0.96, polygonOffset: true, offsetFactor: 4, offsetUnits: 4 }),
+      detail: makePaletteMaterial(0xedece7, { roughness: 0.94 }),
     },
   };
 
   // Cloned translucent materials for 2D collage trees so alpha cutout textures stay crisp
   const dimTreeMatCache = new Map();
-  const getDimTreeMat = (origMat) => {
+  const getDimTreeMat = (origMat, opacity = 0.24) => {
     if (!origMat) return origMat;
-    if (dimTreeMatCache.has(origMat)) return dimTreeMatCache.get(origMat);
+    const key = `${origMat.uuid}_${opacity}`;
+    if (dimTreeMatCache.has(key)) return dimTreeMatCache.get(key);
     const cloned = origMat.clone();
     cloned.transparent = true;
-    cloned.opacity = 0.22;
+    cloned.opacity = opacity;
     cloned.depthWrite = false;
     cloned.needsUpdate = true;
-    dimTreeMatCache.set(origMat, cloned);
+    dimTreeMatCache.set(key, cloned);
     return cloned;
   };
+
+  // Exploded axonometric guides (vertical alignment drop lines & datum frames)
+  const explodeGuidesGroup = new THREE.Group();
+  explodeGuidesGroup.visible = false;
+  const dropLinePositions = new Float32Array(EXPLODE_ANCHORS.length * 2 * 3);
+  const dropLineGeom = new THREE.BufferGeometry();
+  dropLineGeom.setAttribute("position", new THREE.BufferAttribute(dropLinePositions, 3));
+  const dropLineMat = new THREE.LineBasicMaterial({
+    color: 0x4c7e8d,
+    transparent: true,
+    opacity: 0.52,
+  });
+  const dropLines = new THREE.LineSegments(dropLineGeom, dropLineMat);
+  explodeGuidesGroup.add(dropLines);
+
+  const makeDatumLoop = () => {
+    const pts = [
+      new THREE.Vector3(DATUM_MIN_X, 0, DATUM_MIN_Z),
+      new THREE.Vector3(DATUM_MAX_X, 0, DATUM_MIN_Z),
+      new THREE.Vector3(DATUM_MAX_X, 0, DATUM_MAX_Z),
+      new THREE.Vector3(DATUM_MIN_X, 0, DATUM_MAX_Z),
+    ];
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    const m = new THREE.LineBasicMaterial({
+      color: 0x6b8794,
+      transparent: true,
+      opacity: 0.38,
+    });
+    return { loop: new THREE.LineLoop(g, m), mat: m };
+  };
+  const datumTier2 = makeDatumLoop();
+  const datumTier3 = makeDatumLoop();
+  explodeGuidesGroup.add(datumTier2.loop);
+  explodeGuidesGroup.add(datumTier3.loop);
+  scene.add(explodeGuidesGroup);
+
+  // Projected 3-tier architectural labels
+  const explodeTierLabelDefs = [
+    { key: "l3", text: "L3｜二層立體步行網", color: "#7BC0D1", pos: new THREE.Vector3(285, 12, -120) },
+    { key: "l2", text: "L2｜基地建築量體", color: "#C8C6BE", pos: new THREE.Vector3(285, 0, -120) },
+    { key: "l1", text: "L1｜地面綠網與路網", color: "#96B78D", pos: new THREE.Vector3(285, 4, -120) },
+  ];
+  const explodeTierLabelEls = explodeTierLabelDefs.map((def) => {
+    const el = document.createElement("div");
+    el.className = "explode-tier-label";
+    el.style.setProperty("--tier-color", def.color);
+    el.textContent = def.text;
+    el.style.opacity = "0";
+    el.style.display = "none";
+    if (explodeLabelsLayer) explodeLabelsLayer.appendChild(el);
+    return { def, el };
+  });
 
   let currentAnalysis = "tour";
   let currentZone = "all";
   let modelReady = false;
+  let explodeCurrent = 0;
+  let explodeTarget = 0;
+  let wasExplodedMaterialState = false;
 
   function applyVisualMode(analysisMode, zoneFilter) {
     currentAnalysis = analysisMode;
     currentZone = zoneFilter;
     if (!modelReady) return;
 
+    const isExplodedView = explodeTarget > 0.15;
+    wasExplodedMaterialState = isExplodedView;
+
     for (let i = 0; i < classifiedMeshes.length; i++) {
       const item = classifiedMeshes[i];
-      const { mesh, zone, role, sub, origMaterial } = item;
+      const { mesh, zone, role, sub, tier, origMaterial } = item;
 
-      // Reset default tour appearance
       if (analysisMode === "tour") {
         mesh.material = origMaterial;
         mesh.renderOrder = 0;
         continue;
       }
 
-      // 2F Elevated Skybridge X-Ray mode
+      // 2F Skybridge Mode (supports both assembled X-Ray and 3-tier exploded diagram)
       if (analysisMode === "skybridge") {
-        if (zone === "skybridge") {
-          mesh.material = sub === "rail" ? palette.skybridge.rail : palette.skybridge.xray;
+        if (tier === 3) {
+          if (sub === "rail") mesh.material = palette.explode.rail;
+          else if (sub === "struct") mesh.material = palette.explode.beamPier;
+          else if (sub === "podiumGreen") mesh.material = palette.explode.podiumGreen;
+          else mesh.material = palette.explode.deck;
           mesh.renderOrder = 6;
-        } else if (role === "tree") {
-          mesh.material = getDimTreeMat(origMaterial);
-          mesh.renderOrder = 1;
-        } else if (role === "road") {
-          mesh.material = palette.dim.road;
-          mesh.renderOrder = 0;
-        } else if (role === "ground") {
-          mesh.material = zone === "green" ? palette.dim.greenGround : palette.dim.ground;
-          mesh.renderOrder = 0;
-        } else if (role === "context") {
-          mesh.material = palette.dim.context;
-          mesh.renderOrder = 0;
-        } else if (role === "building" || role === "detail") {
-          mesh.material = palette.dim.vellum;
-          mesh.renderOrder = 2;
+        } else if (tier === 2) {
+          if (!isExplodedView) {
+            mesh.material = palette.dim.vellum;
+            mesh.renderOrder = 2;
+          } else if (sub === "roofGreen") {
+            mesh.material = palette.explode.tier2RoofGreen;
+            mesh.renderOrder = 2;
+          } else if (role === "detail") {
+            mesh.material = palette.explode.tier2Band;
+            mesh.renderOrder = 2;
+          } else {
+            mesh.material = palette.explode.tier2Clay;
+            mesh.renderOrder = 2;
+          }
         } else {
-          mesh.material = palette.dim.detail;
-          mesh.renderOrder = 0;
+          // Tier 1 anchored at ground level
+          if (role === "tree") {
+            mesh.material = getDimTreeMat(origMaterial, isExplodedView ? 0.55 : 0.24);
+            mesh.renderOrder = 1;
+          } else if (role === "road") {
+            mesh.material = palette.explode.tier1Road;
+            mesh.renderOrder = 0;
+          } else if (role === "ground") {
+            mesh.material = zone === "green" ? palette.explode.tier1Green : palette.explode.tier1Ground;
+            mesh.renderOrder = 0;
+          } else if (role === "context") {
+            mesh.material = palette.explode.tier1Context;
+            mesh.renderOrder = 0;
+          } else {
+            mesh.material = palette.dim.detail;
+            mesh.renderOrder = 0;
+          }
         }
         continue;
       }
 
-      // Functional Zoning mode (all or single-zone isolation)
+      // Functional Zoning Mode (soft Sasaki palette)
       const isAll = zoneFilter === "all";
       const isMatch = isAll || zone === zoneFilter;
+      const tone = isAll ? palette.all : palette.focus;
 
       if (role === "tree") {
-        mesh.material = isAll || zoneFilter === "green" ? origMaterial : getDimTreeMat(origMaterial);
+        mesh.material = isAll || zoneFilter === "green" ? origMaterial : getDimTreeMat(origMaterial, 0.24);
         mesh.renderOrder = 1;
         continue;
       }
@@ -520,29 +666,66 @@ function initThreeViewer(d, onFallbackIso) {
         continue;
       }
 
-      // Highlighted zone material
       if (zone === "commercial") {
-        mesh.material = role === "ground" ? palette.commercial.ground : role === "detail" ? palette.commercial.detail : palette.commercial.building;
+        mesh.material = role === "ground" ? tone.commercial.ground : role === "detail" ? tone.commercial.detail : tone.commercial.building;
       } else if (zone === "residential") {
-        mesh.material = role === "ground" ? palette.residential.ground : role === "detail" ? palette.residential.detail : palette.residential.building;
+        mesh.material = role === "ground" ? tone.residential.ground : role === "detail" ? tone.residential.detail : tone.residential.building;
       } else if (zone === "transit") {
-        if (role === "road") mesh.material = palette.transit.road;
-        else if (role === "ground") mesh.material = palette.transit.ground;
-        else if (sub === "accent") mesh.material = palette.transit.accent;
-        else if (role === "detail") mesh.material = palette.transit.detail;
-        else mesh.material = palette.transit.building;
+        if (role === "road") mesh.material = tone.transit.road;
+        else if (role === "ground") mesh.material = tone.transit.ground;
+        else if (sub === "accent") mesh.material = tone.transit.accent;
+        else if (role === "detail") mesh.material = tone.transit.detail;
+        else mesh.material = tone.transit.building;
       } else if (zone === "culture") {
-        mesh.material = role === "ground" ? palette.culture.ground : role === "detail" ? palette.culture.detail : palette.culture.building;
+        mesh.material = role === "ground" ? tone.culture.ground : role === "detail" ? tone.culture.detail : tone.culture.building;
       } else if (zone === "green") {
-        if (sub === "path") mesh.material = palette.green.path;
-        else if (role === "ground") mesh.material = palette.green.ground;
-        else mesh.material = palette.green.building;
+        if (sub === "path") mesh.material = tone.green.path;
+        else if (role === "ground") mesh.material = tone.green.ground;
+        else mesh.material = tone.green.building;
       } else if (zone === "skybridge") {
-        mesh.material = sub === "rail" ? palette.skybridge.rail : palette.skybridge.solid;
+        mesh.material = sub === "rail" ? palette.all.skybridge.rail : palette.all.skybridge.solid;
       } else {
         mesh.material = palette.dim.detail;
       }
       mesh.renderOrder = zone === "skybridge" ? 4 : 0;
+    }
+  }
+
+  function updateExplodeGeometry() {
+    const e = explodeCurrent;
+    for (let i = 0; i < classifiedMeshes.length; i++) {
+      const item = classifiedMeshes[i];
+      if (item.liftY !== 0) {
+        item.mesh.position.y = item.baseY + item.liftY * e;
+      }
+    }
+
+    const showGuides = currentAnalysis === "skybridge" && e > 0.02;
+    explodeGuidesGroup.visible = showGuides;
+    if (showGuides) {
+      const topY = 12 + TIER3_LIFT * e;
+      const midY = TIER2_LIFT * e;
+      const posArr = dropLineGeom.attributes.position.array;
+      for (let i = 0; i < EXPLODE_ANCHORS.length; i++) {
+        const [ax, az] = EXPLODE_ANCHORS[i];
+        const idx = i * 6;
+        posArr[idx] = ax;
+        posArr[idx + 1] = 0;
+        posArr[idx + 2] = az;
+        posArr[idx + 3] = ax;
+        posArr[idx + 4] = topY;
+        posArr[idx + 5] = az;
+      }
+      dropLineGeom.attributes.position.needsUpdate = true;
+      dropLineMat.opacity = Math.min(0.52, e * 0.52);
+      datumTier2.loop.position.y = midY;
+      datumTier2.mat.opacity = Math.min(0.38, e * 0.38);
+      datumTier3.loop.position.y = topY;
+      datumTier3.mat.opacity = Math.min(0.42, e * 0.42);
+    }
+
+    if (currentAnalysis === "skybridge" && (e > 0.15) !== wasExplodedMaterialState) {
+      applyVisualMode(currentAnalysis, currentZone);
     }
   }
 
@@ -552,12 +735,26 @@ function initThreeViewer(d, onFallbackIso) {
     const nodeName = obj.name || (obj.parent && obj.parent.name) || "";
     const col = mat && mat.color ? mat.color : null;
 
-    if (isTree) return { zone: "green", role: "tree" };
-    if (matName === "Mat_Context_OrigWhite") return { zone: "context", role: "context" };
-    if (isWestGreenGround) return { zone: "green", role: "ground" };
-    if (isTaiSugarOpenGround) return { zone: "neutral", role: "ground" };
+    if (isTree) return { zone: "green", role: "tree", tier: 1 };
+    if (matName === "Mat_Context_OrigWhite") return { zone: "context", role: "context", tier: 1 };
+    if (isWestGreenGround) return { zone: "green", role: "ground", tier: 1 };
+    if (isTaiSugarOpenGround) return { zone: "neutral", role: "ground", tier: 1 };
 
-    // 2F Skybridge & elevated podium pedestrian network
+    // Podium-level landscape sits ON TOP of the 2F deck -> lifts cleanly with Tier 3!
+    if (
+      matName === "Mat_05_Landscape_PodiumLawn" ||
+      matName === "PBR_DETAIL_05_Landscape_PodiumShrub" ||
+      matName === "PBR_DETAIL_05_Landscape_PodiumCurb"
+    ) {
+      return { zone: "green", role: "ground", sub: "podiumGreen", tier: 3 };
+    }
+
+    // 1F East podium base stays with Tier 2 building massing so 2F deck peels cleanly off the top
+    if (matName === "Mat_01_East3_Podium_1F (1)") {
+      return { zone: "commercial", role: "building", tier: 2 };
+    }
+
+    // 2F Skybridge & elevated pedestrian network -> Tier 3
     const skybridgeMats = new Set([
       "Mat_04_Skybridge_WhiteDeck",
       "Mat_04_Skybridge_Piers",
@@ -565,7 +762,6 @@ function initThreeViewer(d, onFallbackIso) {
       "PBR_DETAIL_04_Skybridge_GlassRail",
       "PBR_DETAIL_04_Wenjiao1_Platform_Rail",
       "Mat_01_East3_Deck_2F (1)",
-      "Mat_01_East3_Podium_1F (1)",
       "Mat_02_Stairs_Podium_2F (1)",
       "Mat_02_Stairs_Podium_Base",
       "Mat_02_Stairs_Wenjiao1 (1)",
@@ -576,16 +772,17 @@ function initThreeViewer(d, onFallbackIso) {
       /^(Bridge_|GH_|Wenjiao1_Platform|B1_GrandArchCanopy|B1_Pergola|B1_Canopy_)/.test(nodeName)
     ) {
       const isRail = matName.includes("GlassRail") || matName.includes("Platform_Rail");
-      return { zone: "skybridge", role: "skybridge", sub: isRail ? "rail" : "deck" };
+      const isStruct = matName === "Mat_04_Skybridge_Piers" || matName === "Mat_04_Skybridge_Beam";
+      return { zone: "skybridge", role: "skybridge", sub: isRail ? "rail" : isStruct ? "struct" : "deck", tier: 3 };
     }
 
-    // Transit: Station, MRT viaduct/trains, roads
-    if (matName === "Mat_Road_WhisperGrey") return { zone: "transit", role: "road" };
+    // Transit: Station, MRT viaduct/trains (Tier 2), roads (Tier 1)
+    if (matName === "Mat_Road_WhisperGrey") return { zone: "transit", role: "road", tier: 1 };
     if (
       matName === "Mat_07_MRT_RedLine_Accent" ||
       matName === "Mat_08_Scale_MRT_Train_Accent"
     ) {
-      return { zone: "transit", role: "building", sub: "accent" };
+      return { zone: "transit", role: "building", sub: "accent", tier: 2 };
     }
     if (
       matName === "Mat_03_Massing_Station_White" ||
@@ -593,77 +790,87 @@ function initThreeViewer(d, onFallbackIso) {
       matName === "Mat_07_MRT_RedLine_Glass" ||
       matName === "Mat_08_Scale_MRT_Train_Body"
     ) {
-      return { zone: "transit", role: "building" };
+      return { zone: "transit", role: "building", tier: 2 };
     }
 
-    // Commercial
+    // Commercial (Tier 2)
     if (
       matName === "Mat_Commercial_OrigWhite" ||
       matName === "Mat_03_Massing_Costco (1)"
     ) {
-      return { zone: "commercial", role: "building" };
+      return { zone: "commercial", role: "building", tier: 2 };
     }
 
-    // Residential
+    // Residential (Tier 2)
     if (matName === "Mat_Residential_OrigWhite") {
-      return { zone: "residential", role: "building" };
+      return { zone: "residential", role: "building", tier: 2 };
     }
 
-    // Culture / Education (Wenjiao 1)
+    // Culture / Education (Wenjiao 1, Tier 2)
     if (matName === "Mat_Wenjiao1_OrigWhite") {
-      return { zone: "culture", role: "building" };
+      return { zone: "culture", role: "building", tier: 2 };
     }
 
-    // Parks, greenways, podium & roof lawns/shrubs
-    if (matName === "Mat_08_Ground_ParkPaths") {
-      return { zone: "green", role: "ground", sub: "path" };
-    }
+    // Roof lawns & shrubs sit on buildings -> Tier 2
     if (
-      matName === "Mat_Parks_OrigPastel" ||
       matName === "Mat_05_Landscape_RoofLawn" ||
-      matName === "Mat_05_Landscape_PodiumLawn" ||
-      matName === "PBR_DETAIL_05_Landscape_PodiumShrub" ||
-      matName === "PBR_DETAIL_05_Landscape_RoofShrub"
+      matName === "PBR_DETAIL_05_Landscape_RoofShrub" ||
+      matName === "PBR_DETAIL_05_Landscape_RoofCurb"
     ) {
-      return { zone: "green", role: "ground" };
+      return { zone: "green", role: "building", sub: "roofGreen", tier: 2 };
     }
 
-    // Architectural details (floor bands, parapets, skylights) mapped by node prefix
+    // Ground parks & paths -> Tier 1
+    if (matName === "Mat_08_Ground_ParkPaths") {
+      return { zone: "green", role: "ground", sub: "path", tier: 1 };
+    }
+    if (matName === "Mat_Parks_OrigPastel") {
+      return { zone: "green", role: "ground", tier: 1 };
+    }
+
+    // Scale people: 2F deck pedestrians lift with Tier 3, ground people stay on Tier 1
+    if (matName === "Mat_08_Scale_People") {
+      obj.geometry.computeBoundingBox();
+      const minY = obj.geometry.boundingBox ? obj.geometry.boundingBox.min.y : 0;
+      return { zone: "neutral", role: "detail", tier: minY > 8.0 ? 3 : 1 };
+    }
+
+    // Architectural details (floor bands, parapets, skylights) -> Tier 2
     if (
       matName === "Mat_FloorBands_Soft" ||
       matName === "Mat_Parapets_Soft" ||
       matName === "Mat_06_Detail_Skylights"
     ) {
       if (/^(B2N|B2S|B3N|B3S|B4|07_B6|TaiSugar_)/.test(nodeName)) {
-        return { zone: "commercial", role: "detail" };
+        return { zone: "commercial", role: "detail", tier: 2 };
       }
       if (/^Res_/.test(nodeName)) {
-        return { zone: "residential", role: "detail" };
+        return { zone: "residential", role: "detail", tier: 2 };
       }
       if (/^W[1-4]_/.test(nodeName)) {
-        return { zone: "culture", role: "detail" };
+        return { zone: "culture", role: "detail", tier: 2 };
       }
-      return { zone: "neutral", role: "detail" };
+      return { zone: "neutral", role: "detail", tier: 2 };
     }
 
-    // Sidewalks around commercial blocks (non-west-greened)
+    // Sidewalks around commercial blocks (non-west-greened) -> Tier 1
     if (matName === "Mat_08_Ground_Sidewalk_Plinths") {
       if (nodeName.startsWith("Sidewalk_00_Zoning_Commercial_")) {
-        return { zone: "commercial", role: "ground" };
+        return { zone: "commercial", role: "ground", tier: 1 };
       }
-      return { zone: "neutral", role: "ground" };
+      return { zone: "neutral", role: "ground", tier: 1 };
     }
 
-    // Unnamed ground zone parcels matched by GLB linear baseColorFactor
+    // Unnamed ground zone parcels matched by GLB linear baseColorFactor -> Tier 1
     if (!matName && col) {
-      if (rgbNear(col, 0.776, 0.784, 0.8)) return { zone: "commercial", role: "ground" };
-      if (rgbNear(col, 0.804, 0.808, 0.816)) return { zone: "residential", role: "ground" };
-      if (rgbNear(col, 0.69, 0.729, 0.776)) return { zone: "transit", role: "ground" };
-      if (rgbNear(col, 0.722, 0.776, 0.831)) return { zone: "culture", role: "ground" };
-      if (rgbNear(col, 0.573, 0.698, 0.533)) return { zone: "green", role: "ground" };
+      if (rgbNear(col, 0.776, 0.784, 0.8)) return { zone: "commercial", role: "ground", tier: 1 };
+      if (rgbNear(col, 0.804, 0.808, 0.816)) return { zone: "residential", role: "ground", tier: 1 };
+      if (rgbNear(col, 0.69, 0.729, 0.776)) return { zone: "transit", role: "ground", tier: 1 };
+      if (rgbNear(col, 0.722, 0.776, 0.831)) return { zone: "culture", role: "ground", tier: 1 };
+      if (rgbNear(col, 0.573, 0.698, 0.533)) return { zone: "green", role: "ground", tier: 1 };
     }
 
-    return { zone: "neutral", role: "detail" };
+    return { zone: "neutral", role: "detail", tier: 1 };
   }
 
   // Smooth camera fly-to animation
@@ -1070,11 +1277,16 @@ function initThreeViewer(d, onFallbackIso) {
       const zoneCounts = {};
       pendingClassify.forEach(({ obj, isTree, isWestGreenGround, isTaiSugarOpenGround }) => {
         const cls = classifyMesh(obj, isTree, isWestGreenGround, isTaiSugarOpenGround);
+        const tier = cls.tier || 1;
+        const liftY = tier === 3 ? TIER3_LIFT : tier === 2 ? TIER2_LIFT : 0;
         classifiedMeshes.push({
           mesh: obj,
           zone: cls.zone,
           role: cls.role,
           sub: cls.sub || null,
+          tier,
+          baseY: obj.position.y,
+          liftY,
           origMaterial: obj.material,
         });
         zoneCounts[cls.zone] = (zoneCounts[cls.zone] || 0) + 1;
@@ -1085,6 +1297,9 @@ function initThreeViewer(d, onFallbackIso) {
           zone: "green",
           role: "tree",
           sub: null,
+          tier: 1,
+          baseY: clone.position.y,
+          liftY: 0,
           origMaterial: clone.material,
         });
         zoneCounts.green = (zoneCounts.green || 0) + 1;
@@ -1094,7 +1309,8 @@ function initThreeViewer(d, onFallbackIso) {
       window.__modelReady = true;
       modelReady = true;
 
-      // Apply any pending mode requested via UI or URL params
+      // Apply any pending mode & explosion state requested via UI or URL params
+      updateExplodeGeometry();
       applyVisualMode(currentAnalysis, currentZone);
 
       if (prog) {
@@ -1130,6 +1346,14 @@ function initThreeViewer(d, onFallbackIso) {
       if (t >= 1) camAnim = null;
     }
 
+    if (Math.abs(explodeTarget - explodeCurrent) > 0.002) {
+      explodeCurrent += (explodeTarget - explodeCurrent) * 0.14;
+      if (Math.abs(explodeTarget - explodeCurrent) <= 0.002) {
+        explodeCurrent = explodeTarget;
+      }
+      if (modelReady) updateExplodeGeometry();
+    }
+
     controls.update();
 
     if (treeBillboards.length) {
@@ -1163,6 +1387,31 @@ function initThreeViewer(d, onFallbackIso) {
         hs.el.style.top = `${y.toFixed(1)}px`;
       }
     }
+
+    // Project 3-tier exploded diagram labels
+    if (w > 0 && h > 0 && explodeTierLabelEls.length) {
+      const showTierLabels = modelReady && currentAnalysis === "skybridge" && explodeCurrent > 0.25;
+      const tierAlpha = showTierLabels ? Math.min(1, (explodeCurrent - 0.25) / 0.35) : 0;
+      const yOffsets = [12 + TIER3_LIFT * explodeCurrent, TIER2_LIFT * explodeCurrent + 16, 4];
+      for (let i = 0; i < explodeTierLabelEls.length; i++) {
+        const { def, el } = explodeTierLabelEls[i];
+        if (!showTierLabels) {
+          el.style.display = "none";
+          continue;
+        }
+        projVec.set(def.pos.x, yOffsets[i], def.pos.z).project(camera);
+        if (projVec.z < -1 || projVec.z > 1) {
+          el.style.display = "none";
+          continue;
+        }
+        const lx = Math.min(w - 148, Math.max(12, (projVec.x * 0.5 + 0.5) * w));
+        const ly = Math.min(h - 68, Math.max(58, (-projVec.y * 0.5 + 0.5) * h));
+        el.style.display = "inline-flex";
+        el.style.opacity = tierAlpha.toFixed(2);
+        el.style.left = `${lx.toFixed(1)}px`;
+        el.style.top = `${ly.toFixed(1)}px`;
+      }
+    }
   }
   rafId = requestAnimationFrame(animate);
 
@@ -1180,13 +1429,22 @@ function initThreeViewer(d, onFallbackIso) {
     flyPlan(instant = false) {
       flyTo(PLAN_VIEW.target, PLAN_VIEW.orbit, instant ? 0 : 620);
     },
-    flySkybridge(instant = false) {
-      flyTo(SKYBRIDGE_VIEW.target, SKYBRIDGE_VIEW.orbit, instant ? 0 : 620);
+    flySkybridge(instant = false, exploded = true) {
+      const v = exploded ? SKYBRIDGE_VIEW : SKYBRIDGE_ASSEMBLED_VIEW;
+      flyTo(v.target, v.orbit, instant ? 0 : 620);
     },
     flyZone(zoneKey, instant = false) {
       const m = ZONE_META[zoneKey];
       if (!m) return;
       flyTo(m.viewTarget, m.viewOrbit, instant ? 0 : 600);
+    },
+    setExplode(ratio, instant = false) {
+      explodeTarget = Math.max(0, Math.min(1, ratio));
+      if (instant) {
+        explodeCurrent = explodeTarget;
+        if (modelReady) updateExplodeGeometry();
+      }
+      if (modelReady) applyVisualMode(currentAnalysis, currentZone);
     },
     setAnalysis(mode, zone = "all") {
       applyVisualMode(mode, zone);
@@ -1217,6 +1475,11 @@ function setupExplorer(d) {
   const modeTabs = document.querySelectorAll(".hud-tab");
   const zoningDock = $("zoningDock");
   const zoneChips = document.querySelectorAll(".zone-chip");
+  const explodeDock = $("explodeDock");
+  const btnExplodeCollapse = $("btnExplodeCollapse");
+  const btnExplodeExpand = $("btnExplodeExpand");
+  const explodeSlider = $("explodeSlider");
+  const explodePct = $("explodePct");
   const btnViewIso = $("btnViewIso");
   const btnViewPlan = $("btnViewPlan");
   const btnTogglePins = $("btnTogglePins");
@@ -1231,6 +1494,16 @@ function setupExplorer(d) {
   let activeZone = "all";
   let cameraView = "iso"; // "iso" | "plan"
   let pinsVisible = true;
+  let explodeRatio = 1;
+
+  const syncExplodeUI = (ratio) => {
+    explodeRatio = Math.max(0, Math.min(1, ratio));
+    const pct = Math.round(explodeRatio * 100);
+    if (explodeSlider) explodeSlider.value = String(pct);
+    if (explodePct) explodePct.textContent = `${pct}%`;
+    if (btnExplodeCollapse) btnExplodeCollapse.classList.toggle("is-active", pct <= 10);
+    if (btnExplodeExpand) btnExplodeExpand.classList.toggle("is-active", pct >= 90);
+  };
 
   const updateViewButtons = () => {
     const isPlan = cameraView === "plan";
@@ -1258,14 +1531,15 @@ function setupExplorer(d) {
     }
 
     if (analysisMode === "skybridge") {
-      hudLegendTitle.textContent = "二層立體步行系統";
+      hudLegendTitle.textContent = "二層立體步行爆炸圖";
       hudLegendDesc.textContent =
-        "高亮顯示跨街天橋、東側二層人工地盤、大階梯與站前天棚；其餘量體轉為半透明素白以利辨識人車分流動線。";
+        "將基地拆解為「地面綠網、建築量體、二層步行網」三層結構，拖曳底部滑桿檢視垂直對應。";
       hudLegendGrid.hidden = false;
       hudLegendGrid.classList.add("is-single");
       hudLegendGrid.innerHTML =
-        `<div class="legend-item is-active" style="cursor:default"><span class="legend-item-dot" style="--sw:#2B8A8E"></span><span>天橋・二層平台・階梯</span></div>` +
-        `<div class="legend-item" style="cursor:default"><span class="legend-item-dot" style="--sw:#E6E5DE"></span><span>退景建築量體</span></div>`;
+        `<div class="legend-item is-active" style="cursor:default"><span class="legend-item-dot" style="--sw:#7BC0D1"></span><span>L3｜天橋・二層平台・階梯</span></div>` +
+        `<div class="legend-item" style="cursor:default"><span class="legend-item-dot" style="--sw:#EAE9E4"></span><span>L2｜退景基地建築量體</span></div>` +
+        `<div class="legend-item" style="cursor:default"><span class="legend-item-dot" style="--sw:#96B78D"></span><span>L1｜地面綠網與路網</span></div>`;
       return;
     }
 
@@ -1316,6 +1590,7 @@ function setupExplorer(d) {
     });
 
     zoningDock.hidden = mode !== "zoning";
+    explodeDock.hidden = mode !== "skybridge";
 
     if (opts.pins !== undefined) {
       pinsVisible = opts.pins;
@@ -1326,6 +1601,7 @@ function setupExplorer(d) {
 
     if (mode === "tour") {
       if (viewerApi) {
+        viewerApi.setExplode(0, Boolean(opts.instant));
         viewerApi.setAnalysis("tour", "all");
         if (!opts.skipCamera) {
           if (cameraView === "plan") viewerApi.flyPlan(Boolean(opts.instant));
@@ -1333,14 +1609,18 @@ function setupExplorer(d) {
         }
       }
     } else if (mode === "zoning") {
+      if (viewerApi) viewerApi.setExplode(0, Boolean(opts.instant));
       const targetZone = opts.zone || activeZone || "all";
       setZone(targetZone, opts);
       return;
     } else if (mode === "skybridge") {
+      const targetExplode = opts.explode !== undefined ? opts.explode : 1;
+      syncExplodeUI(targetExplode);
       if (viewerApi) {
+        viewerApi.setExplode(targetExplode, Boolean(opts.instant));
         viewerApi.setAnalysis("skybridge", "all");
         if (!opts.skipCamera && cameraView !== "plan") {
-          viewerApi.flySkybridge(Boolean(opts.instant));
+          viewerApi.flySkybridge(Boolean(opts.instant), targetExplode > 0.15);
         }
       }
     }
@@ -1354,7 +1634,7 @@ function setupExplorer(d) {
     if (cameraView === "plan") {
       viewerApi.flyPlan(instant);
     } else if (analysisMode === "skybridge") {
-      viewerApi.flySkybridge(instant);
+      viewerApi.flySkybridge(instant, explodeRatio > 0.15);
     } else if (analysisMode === "zoning") {
       viewerApi.flyZone(activeZone, instant);
     } else {
@@ -1395,6 +1675,28 @@ function setupExplorer(d) {
 
   zoneChips.forEach((chip) => {
     chip.addEventListener("click", () => setZone(chip.dataset.zone));
+  });
+
+  btnExplodeCollapse.addEventListener("click", () => {
+    syncExplodeUI(0);
+    if (viewerApi) {
+      viewerApi.setExplode(0);
+      if (cameraView !== "plan") viewerApi.flySkybridge(false, false);
+    }
+  });
+
+  btnExplodeExpand.addEventListener("click", () => {
+    syncExplodeUI(1);
+    if (viewerApi) {
+      viewerApi.setExplode(1);
+      if (cameraView !== "plan") viewerApi.flySkybridge(false, true);
+    }
+  });
+
+  explodeSlider.addEventListener("input", () => {
+    const r = Math.max(0, Math.min(1, Number(explodeSlider.value) / 100));
+    syncExplodeUI(r);
+    if (viewerApi) viewerApi.setExplode(r, true);
   });
 
   btnViewIso.addEventListener("click", () => setCameraView("iso"));
@@ -1466,6 +1768,7 @@ function setupExplorer(d) {
   const qMode = urlParams.get("mode");
   const qZone = urlParams.get("zone");
   const qView = urlParams.get("view");
+  const qExplode = urlParams.get("explode");
   if (qView === "plan") {
     cameraView = "plan";
     updateViewButtons();
@@ -1474,6 +1777,7 @@ function setupExplorer(d) {
   if (qMode === "zoning" || qMode === "skybridge" || qMode === "tour") {
     setAnalysis(qMode, {
       zone: qZone || "all",
+      explode: qExplode !== null ? Math.max(0, Math.min(1, parseFloat(qExplode))) : 1,
       instant: true,
       skipCamera: qView === "plan",
     });
